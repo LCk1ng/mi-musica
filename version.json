@@ -1,4 +1,4 @@
 {
-  "version": "1.3.0",
-  "notas": "Letras sincronizadas, temporizador para dormir y ecualizador."
+  "version": "1.3.1",
+  "notas": "Arreglo: la letra ya no se queda quieta. Nuevo ajuste de ritmo de la letra."
 }

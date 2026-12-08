@@ -73,6 +73,9 @@
   #panelLetra.abierto { display:flex; }
   #panelLetra .cab { padding:14px 18px 6px; font-size:13px; color:var(--suave); display:flex; justify-content:space-between; gap:10px; }
   #panelLetra .cab b { color:var(--texto); font-weight:600; }
+  .ritmo { display:flex; align-items:center; gap:4px; white-space:nowrap; }
+  .ritmo button { padding:4px 10px; border-radius:999px; background:#ffffff14; font-size:12px; color:var(--suave); }
+  .ritmo button:hover { background:#ffffff26; color:var(--texto); }
   #lineas { flex:1; overflow-y:auto; overflow-x:hidden; padding:30vh 28px; text-align:center; scrollbar-width:thin; }
   .linea { font-size:24px; font-weight:700; line-height:1.35; margin:14px 0; color:#ffffff40; cursor:pointer;
     transition:color .25s, transform .25s, text-shadow .25s; }
@@ -213,7 +216,12 @@
     <img id="portada" alt="">
     <div class="aviso-video" id="avisoVideo">⏳ Preparando video…</div>
     <div id="panelLetra">
-      <div class="cab"><span id="letraTitulo"></span><span>Letras: LRCLIB</span></div>
+      <div class="cab"><span id="letraTitulo"></span>
+        <span class="ritmo" id="ajusteRitmo">
+          <button id="letraRapido" title="La letra sale ANTES de que lo canten">◀ Va adelantada</button>
+          <button id="letraCero" title="Volver a 0"><b id="desfaseVal">0.0 s</b></button>
+          <button id="letraTarde" title="La letra sale DESPUÉS de que lo canten">Va atrasada ▶</button>
+        </span></div>
       <div id="lineas"></div>
     </div>
     <button class="grande" id="bGrande" title="Pantalla completa (F)">⛶ Pantalla completa</button>
@@ -400,13 +408,22 @@ function parsearLRC(txt) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+let modoSimple = false;
+const desfases = JSON.parse(localStorage.getItem('desfases') || '{}');   // ajuste de ritmo por canción
+const desfase = () => (actual() && desfases[actual().id]) || 0;
+
 async function cargarLetra() {
   const c = actual(), caja = $('#lineas');
-  lineas = []; lineaActual = -1; caja.className = '';
-  if (!c) { caja.innerHTML = '<div class="letra-msg">Pon una canción para ver su letra 🎤</div>'; $('#letraTitulo').textContent = ''; return; }
-  if (letraDe === c.id && caja.dataset.listo) return;
+  if (!c) {
+    lineas = []; lineaActual = -1; modoSimple = false; letraDe = null; caja.className = '';
+    caja.innerHTML = '<div class="letra-msg">Pon una canción para ver su letra 🎤</div>'; $('#letraTitulo').textContent = '';
+    pintarDesfase(); return;
+  }
+  if (letraDe === c.id && caja.dataset.listo) { sincronizarLetra(true); return; }   // ya está: solo ponerse al día
+  lineas = []; lineaActual = -1; modoSimple = false; caja.className = '';
   letraDe = c.id; delete caja.dataset.listo;
   $('#letraTitulo').innerHTML = '';
+  pintarDesfase();
   caja.innerHTML = '<div class="letra-msg">Buscando la letra…</div>';
   let d = {};
   try {
@@ -422,13 +439,17 @@ async function cargarLetra() {
       l.el = document.createElement('div');
       l.el.className = 'linea' + (l.texto ? '' : ' vacia');
       l.el.textContent = l.texto || '♪';
-      l.el.onclick = () => { activo.currentTime = l.t; scrollManual = 0; };
+      l.el.onclick = () => { activo.currentTime = Math.max(0, l.t - desfase()); scrollManual = 0; };
       caja.append(l.el);
     }
     caja.scrollTop = 0;
-    sincronizarLetra(true);
   } else if (d.simple) {
+    modoSimple = true;
     caja.className = 'simple';
+    const nota = document.createElement('div');
+    nota.className = 'letra-msg'; nota.style.marginTop = '0';
+    nota.textContent = 'Esta letra no trae tiempos: baja sola de forma aproximada.';
+    caja.append(nota);
     for (const t of d.simple.split(/\r?\n/)) {
       const el = document.createElement('div'); el.className = 'linea'; el.textContent = t || ' '; caja.append(el);
     }
@@ -437,18 +458,49 @@ async function cargarLetra() {
     if (d.error) letraDe = null;
   }
   caja.dataset.listo = '1';
+  pintarDesfase();
+  sincronizarLetra(true);
 }
 function sincronizarLetra(forzar = false) {
-  if (!letraAbierta || !lineas.length) return;
-  const t = activo.currentTime + 0.25;
+  if (!letraAbierta) return;
+  const caja = $('#lineas');
+  if (modoSimple) {                      // sin tiempos: avanza según el porcentaje de la canción
+    const d = activo.duration;
+    if (d && isFinite(d) && Date.now() - scrollManual > 4000) {
+      const destino = (activo.currentTime / d) * (caja.scrollHeight - caja.clientHeight);
+      if (Math.abs(caja.scrollTop - destino) > 2) caja.scrollTop += (destino - caja.scrollTop) * (forzar ? 1 : 0.35);
+    }
+    return;
+  }
+  if (!lineas.length) return;
+  const t = activo.currentTime + 0.25 + desfase();
   let i = lineas.length - 1;
   while (i >= 0 && lineas[i].t > t) i--;
   if (i === lineaActual && !forzar) return;
   lineaActual = i;
   lineas.forEach((l, k) => { l.el.classList.toggle('actual', k === i); l.el.classList.toggle('pasada', k < i); });
-  if (i >= 0 && Date.now() - scrollManual > 4000) lineas[i].el.scrollIntoView({ block: 'center', behavior: forzar ? 'auto' : 'smooth' });
+  if (Date.now() - scrollManual > 4000) {
+    if (i >= 0) lineas[i].el.scrollIntoView({ block: 'center', behavior: forzar ? 'auto' : 'smooth' });
+    else if (forzar) caja.scrollTop = 0;
+  }
 }
+function pintarDesfase() {
+  const v = desfase();
+  $('#desfaseVal').textContent = (v > 0 ? '+' : '') + v.toFixed(1) + ' s';
+  $('#ajusteRitmo').style.visibility = lineas.length ? 'visible' : 'hidden';
+}
+function moverDesfase(paso) {
+  const c = actual(); if (!c) return;
+  const v = Math.round((desfase() + paso) * 10) / 10;
+  if (v) desfases[c.id] = v; else delete desfases[c.id];
+  localStorage.setItem('desfases', JSON.stringify(desfases));
+  pintarDesfase(); scrollManual = 0; sincronizarLetra(true);
+}
+$('#letraTarde').onclick = () => moverDesfase(0.5);
+$('#letraRapido').onclick = () => moverDesfase(-0.5);
+$('#letraCero').onclick = () => moverDesfase(-desfase());
 $('#lineas').addEventListener('wheel', () => { scrollManual = Date.now(); });
+$('#lineas').addEventListener('pointerdown', (e) => { if (e.target.id === 'lineas') scrollManual = Date.now(); });
 $('#bLetra').onclick = alternarLetra;
 
 /* ---------- Temporizador para dormir ---------- */

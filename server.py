@@ -349,9 +349,11 @@ def letra(vid):
         intentos.append({"q": f"{artista} {cancion}".strip()})
         intentos.append({"q": cancion})
         for params in intentos:
-            elegida = _elegir_letra(_lrclib(params), duracion)
-            if elegida:
-                break
+            candidata = _elegir_letra(_lrclib(params), duracion)
+            if candidata and (not elegida or (candidata.get("syncedLyrics") and not elegida.get("syncedLyrics"))):
+                elegida = candidata
+            if elegida and elegida.get("syncedLyrics"):
+                break  # con tiempos: listo; si no, se sigue buscando una mejor
     except Exception:
         return jsonify({"error": "sin conexion"})  # no se guarda: se reintenta luego
     datos = {
