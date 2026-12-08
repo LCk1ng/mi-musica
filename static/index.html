@@ -151,45 +151,97 @@
     #volumen { display:none; }
   }
 
-  /* ---------- Celular (app Android o pantalla angosta) ---------- */
-  html.movil body { grid-template-rows:auto auto 1fr auto; grid-template-columns:minmax(0, 1fr); padding-bottom:64px; }
-  html.movil header > *, html.movil footer > *, html.movil .cuerpo > *, html.movil .ahora .info { min-width:0; }
-  html.movil form { max-width:none; }
-  html.movil header { gap:10px; padding:10px 12px; }
-  html.movil .logo span, html.movil .version { display:none; }
-  html.movil .logo img { width:32px; height:32px; }
-  html.movil input[type=search] { font-size:16px; padding:10px 14px; }
-  html.movil .btn-buscar { padding:0 14px; }
-  html.movil .cuerpo { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
-  html.movil .escenario { order:-1; aspect-ratio:16 / 9; max-height:34vh; width:100%; }
-  html.movil .escenario:has(#bienvenida:not([style*="none"])) { display:none; }
-  html.movil .izq { border-right:0; }
-  html.movil nav { position:fixed; left:0; right:0; bottom:0; z-index:30; display:grid; grid-template-columns:repeat(4, 1fr);
-    gap:0; padding:4px 0 6px; background:#131318; border-top:1px solid var(--borde); }
-  html.movil nav button { background:none; border-radius:0; padding:12px 0; font-size:13px; }
-  html.movil nav button.activo { background:none; color:var(--acento); font-weight:700; }
-  html.movil #lista { padding:6px 4px 12px; }
-  html.movil .fila { padding:6px; gap:10px; }
-  html.movil .fila img { width:64px; height:40px; }
-  html.movil .acc { width:44px; height:44px; font-size:18px; }
-  html.movil .herr { padding:4px 6px 10px; }
-  html.movil footer { grid-template-columns:1fr; gap:6px; padding:8px 12px 6px; background:#1b1b23; }
-  html.movil .ahora img { width:44px; height:44px; }
-  html.movil .centro { width:100%; }
-  html.movil .controles { gap:14px; }
-  html.movil .controles button { width:44px; height:44px; font-size:20px; }
-  html.movil .controles .play { width:54px; height:54px; font-size:22px; }
-  html.movil .der { justify-content:space-around; gap:2px !important; }
-  html.movil .der > span, html.movil #volumen { display:none; }
-  html.movil .ico { min-width:44px; height:44px; font-size:19px; }
-  html.movil #panelEq { left:8px; right:8px; width:auto; bottom:150px; padding:14px; }
-  html.movil .banda input { height:110px; }
+  /* ---------- Celular: mismo diseño que la maqueta (3 pantallas) ---------- */
+  html.movil body { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  html.movil footer { display:none; }
+  html.movil header { flex-wrap:wrap; gap:12px; padding:18px 16px 8px; border-bottom:0; }
+  html.movil .logo { width:100%; font-size:21px; gap:10px; }
+  html.movil .logo img { width:36px; height:36px; }
+  html.movil .logo span { letter-spacing:.03em; }
+  html.movil form { flex:1 1 100%; max-width:none; position:relative; }
+  html.movil form .lupa { position:absolute; left:16px; top:50%; transform:translateY(-50%); color:var(--suave); pointer-events:none; display:flex; }
+  html.movil input[type=search] { height:48px; padding:0 16px 0 46px; font-size:16px; }
+  html.movil .btn-buscar, html.movil .version { display:none; }
+  #mChips { display:none; }
+  html.movil #mChips { display:flex; gap:8px; padding:2px 16px 10px; }
+  #mChips button { height:34px; padding:0 16px; border-radius:999px; background:var(--panel); color:var(--suave); font-size:13px; }
+  #mChips button.activo { background:var(--texto); color:#000; font-weight:600; }
+  html.movil .cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; }
+  html.movil .izq { flex:1; min-height:0; border:0; }
+  html.movil #lista { padding:0 8px 10px; }
+  html.movil .fila { gap:12px; padding:8px; border-radius:10px; }
+  html.movil .fila:hover { background:none; }
+  html.movil .fila.sonando { background:var(--panel); }
+  html.movil .fila img { width:52px; height:52px; border-radius:8px; object-fit:cover; }
+  html.movil .fila .titulo { font-size:15px; }
+  html.movil .fila .sub { font-size:13px; margin-top:3px; }
+  html.movil .acc { width:44px; height:44px; display:grid; place-items:center; background:none; }
+  html.movil .acc:hover { background:none; }
+  html.movil .acc[title="Agregar a la cola"] { display:none; }
+  html.movil nav { display:grid; grid-template-columns:repeat(4, 1fr); gap:0; padding:4px 0 8px; border-top:1px solid var(--borde); background:#131318; }
+  html.movil nav button { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0; border-radius:0; background:none; color:var(--suave); font-size:12px; }
+  html.movil nav button.activo { background:none; color:var(--acento); font-weight:600; }
+  #mMini { display:none; }
+  html.movil #mMini.ver { display:flex; align-items:center; gap:12px; margin:6px 10px; padding:8px 10px; border-radius:14px;
+    background:#262632; position:relative; overflow:hidden; cursor:pointer; flex:none; }
+  #mMini img { width:44px; height:44px; border-radius:8px; object-fit:cover; flex:none; background:#333; }
+  #mMini .mt { flex:1; min-width:0; }
+  #mMini .t { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mMini .s { font-size:12px; color:var(--suave); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mMini button { width:44px; height:44px; display:grid; place-items:center; flex:none; }
+  #mMini .barrita { position:absolute; left:0; bottom:0; height:3px; width:0; background:var(--degradado); }
+  #mRepro { display:none; }
+  html.movil #mRepro { display:flex; position:fixed; inset:0; z-index:40; flex-direction:column; gap:18px; padding:12px 16px 24px;
+    overflow-y:auto; background:linear-gradient(180deg, #2a1d45 0%, #131318 45%);
+    transform:translateY(100%); visibility:hidden; transition:transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s .32s; }
+  html.movil #mRepro.abierto { transform:none; visibility:visible; transition:transform .32s cubic-bezier(.2,.8,.2,1); }
+  .mTop { display:flex; align-items:center; justify-content:space-between; }
+  .mTop button { width:44px; height:44px; display:grid; place-items:center; }
+  .mDesde { text-align:center; min-width:0; }
+  .mDesde small { display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--suave); }
+  .mDesde b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.movil #escenario { order:0; width:100%; aspect-ratio:16 / 9; flex:none; border-radius:14px; overflow:hidden; border:1px solid var(--borde); background:#0b0b10; }
+  html.movil #portada { width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; border-radius:0; }
+  html.movil .bienvenida img { width:70px !important; }
+  #mSeg { display:grid; grid-template-columns:1fr 1fr; padding:4px; border-radius:999px; background:var(--panel); border:1px solid var(--borde); }
+  #mSeg button { height:40px; border-radius:999px; color:var(--suave); font-size:14px; display:flex; align-items:center; justify-content:center; gap:8px; }
+  #mSeg button.activo { background:var(--texto); color:#000; font-weight:600; }
+  .mTit { display:flex; align-items:center; gap:12px; }
+  .mTit .info { flex:1; min-width:0; }
+  html.movil #tituloAhora { font-size:23px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.movil #canalAhora { font-size:15px; margin-top:4px; }
+  #mFav { width:44px; height:44px; display:grid; place-items:center; color:var(--suave); flex:none; }
+  #mFav.fav { color:var(--acento); }
+  html.movil .barra { display:grid; grid-template-columns:1fr 1fr; gap:6px 0; font-size:12px; }
+  html.movil #progreso { grid-column:1 / -1; order:-1; width:100%; }
+  html.movil #tTotal { justify-self:end; }
+  html.movil .controles { justify-content:space-between; width:100%; }
+  html.movil .controles button { width:52px; height:52px; display:grid; place-items:center; color:var(--texto); }
+  html.movil #bMezclar, html.movil #bRepetir { width:44px; height:44px; color:var(--suave); }
+  html.movil .controles .on { color:#22d3ee !important; }
+  html.movil .controles .play { width:76px; height:76px; color:#fff; box-shadow:0 8px 24px #8b5cf655; }
+  #mTiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:auto; }
+  .mTile { display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 0; border-radius:14px; background:var(--panel); font-size:12px; }
+  .mTile.on { color:var(--acento); }
+  .mTile small { font-size:11px; color:var(--acento); }
+  html.movil #panelLetra { position:fixed; inset:0; z-index:5; background:#131318; backdrop-filter:none; }
+  html.movil #panelLetra .cab { flex-wrap:wrap; align-items:center; padding:12px 12px 6px; }
+  html.movil #panelLetra .cab > span:first-of-type { flex:1; min-width:0; }
+  html.movil .ritmo { width:100%; justify-content:center; order:3; }
+  html.movil .ritmo button { min-height:36px; padding:0 14px; }
+  #mLetraCerrar { width:44px; height:44px; display:grid; place-items:center; color:var(--texto); }
+  html.movil .linea { font-size:21px; }
+  html.movil #lineas { padding:18vh 22px; text-align:left; }
+  html.movil #panelEq { position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; z-index:70; border-radius:24px 24px 0 0;
+    border:0; border-top:1px solid var(--borde); padding:12px 18px 26px; max-height:85vh; overflow-y:auto; }
+  html.movil #panelEq::before { content:""; display:block; width:40px; height:4px; border-radius:2px; background:#3a3a48; margin:0 auto 12px; }
   html.movil .presets { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
-  html.movil .linea { font-size:20px; }
-  html.movil #lineas { padding:20vh 18px; }
-  html.movil #toast { bottom:200px; }
-  html.movil .escenario .grande { padding:8px 12px; }
-
+  html.movil .presets .chip { flex:none; min-height:32px; }
+  html.movil .banda input { height:120px; }
+  html.movil .menu, html.movil #menuDesc { z-index:75; }
+  html.movil .menu > button, html.movil #menuDesc button { min-height:44px; }
+  html.movil #toast { z-index:80; bottom:120px; }
+  html.movil #intro { z-index:90; }
   html.app-android #bAbrirCarpeta, html.app-android .chip.carpeta { display:none; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
@@ -368,6 +420,7 @@ const estado = {
   trabajos: {},           // descargas en curso
   filtroDesc: 'todo',
   conVideo: localStorage.getItem('conVideo') !== 'no',
+  tipoBusqueda: 'videos',  // 'canciones' = solo canciones de YouTube Music (botones del celular)
   mezclar: false,
   repetir: false,
 };
@@ -421,7 +474,7 @@ function pintar() {
     }
     if (estado.tab === 'descargas') {
       const et = document.createElement('span');
-      et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? 'MP3' : 'MP4';
+      et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? (APP_ANDROID ? 'M4A' : 'MP3') : 'MP4';
       fila.querySelector('.sub').prepend(et);
     }
     fila.querySelector('.info').onclick = () => tocarDesdeLista(i);
@@ -740,7 +793,7 @@ function abrirMenu(c, ancla) {
   m.querySelectorAll('button').forEach((b) => {
     const ya = bajado(c.id, b.dataset.tipo);
     b.disabled = ya;
-    b.textContent = (b.dataset.tipo === 'audio' ? '🎵 Canción (MP3)' : '🎬 Video (MP4)') + (ya ? '  ✓' : '');
+    b.textContent = (b.dataset.tipo === 'audio' ? (APP_ANDROID ? '🎵 Canción (M4A)' : '🎵 Canción (MP3)') : '🎬 Video (MP4)') + (ya ? '  ✓' : '');
   });
   m.classList.add('abierto');
   const r = ancla.getBoundingClientRect();
@@ -1093,7 +1146,7 @@ $('#formBuscar').onsubmit = async (e) => {
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.tab === 'resultados'));
   $('#lista').innerHTML = '<div class="vacio">Buscando…</div>';
   try {
-    const r = await fetch('/api/buscar?q=' + encodeURIComponent(q));
+    const r = await fetch('/api/buscar?q=' + encodeURIComponent(q) + (estado.tipoBusqueda === 'canciones' ? '&tipo=canciones' : ''));
     const datos = await r.json();
     if (!r.ok) throw new Error(datos.error || 'error');
     estado.resultados = datos;
@@ -1175,6 +1228,179 @@ if (APP_ANDROID) {
   if (bCancion) bCancion.textContent = '🎵 Canción (M4A)';
   const v = app.version(); if (v) $('#version').textContent = 'v' + v;
 }
+
+/* ---------- Celular: arma las 3 pantallas de la maqueta con las mismas piezas ---------- */
+const ICONOS = {
+  buscar: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  corazon: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  corazonLleno: '<path fill="currentColor" d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  cola: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  descargar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  papelera: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  abajo: '<path d="M6 9l6 6 6-6"/>',
+  aleatorio: '<path d="M4 7h3l10 10h3M4 17h3l10-10h3M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  anterior: '<path fill="currentColor" d="M18 6L9 12l9 6z"/><path d="M6 5v14"/>',
+  siguiente: '<path fill="currentColor" d="M6 6l9 6-9 6z"/><path d="M18 5v14"/>',
+  play: '<path fill="currentColor" d="M8 5l11 7-11 7z"/>',
+  pausa: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  repetir: '<path d="M4 12V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 12v3a3 3 0 0 1-3 3H4M7 21l-3-3 3-3"/>',
+  microfono: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  ecualizador: '<path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/>',
+  luna: '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
+  video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+  audifonos: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',
+};
+const icono = (n, t = 24) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n] || ICONOS.mas}</svg>`;
+
+function montarMovil() {
+  removeEventListener('resize', ajustarDiseno);   // el diseño queda fijo mientras la app está abierta
+  const mini = document.createElement('div');
+  const repro = document.createElement('section');
+  let desde = localStorage.getItem('desde') || 'Tu música', ultimaBusqueda = '';
+
+  // --- Pantalla 1: inicio y búsqueda ---
+  $('.logo span').textContent = 'MusicaFV';
+  $('#formBuscar').insertAdjacentHTML('afterbegin', `<span class="lupa">${icono('buscar', 20)}</span>`);
+  $('#q').placeholder = 'Busca canciones, artistas o videos';
+  $('#formBuscar').addEventListener('submit', () => { ultimaBusqueda = $('#q').value.trim(); });
+  estado.tipoBusqueda = localStorage.getItem('tipoBusqueda') || 'videos';
+  const chips = document.createElement('div');
+  chips.id = 'mChips';
+  chips.innerHTML = '<button data-tipo="videos">Videos</button><button data-tipo="canciones">Canciones</button>';
+  $('header').after(chips);
+  const pintarChips = () => chips.querySelectorAll('button').forEach((b) => b.classList.toggle('activo', b.dataset.tipo === estado.tipoBusqueda));
+  chips.querySelectorAll('button').forEach((b) => b.onclick = () => {
+    estado.tipoBusqueda = b.dataset.tipo; localStorage.setItem('tipoBusqueda', b.dataset.tipo); pintarChips();
+    if ($('#q').value.trim()) $('#formBuscar').requestSubmit();
+  });
+  pintarChips();
+
+  // Íconos en vez de emojis (como en la maqueta)
+  const ICONOS_FILA = { '♥': 'corazonLleno', '♡': 'corazon', '⬇': 'descargar', '✓': 'check', '⏳': 'reloj', '✕': 'cerrar', '🗑': 'papelera', '➕': 'mas' };
+  boton = function (txt, titulo, fn) {
+    const b = document.createElement('button');
+    b.className = 'acc'; b.innerHTML = icono(ICONOS_FILA[txt], 22); b.title = titulo; b.setAttribute('aria-label', titulo);
+    b.onclick = (e) => { e.stopPropagation(); fn(); };
+    return b;
+  };
+
+  // Pestañas abajo con íconos
+  const nav = $('nav');
+  [['resultados', 'buscar', 'Buscar'], ['favoritos', 'corazon', 'Favoritos'], ['cola', 'cola', 'Cola'], ['descargas', 'descargar', 'Descargas']]
+    .forEach(([t, ic, txt]) => { const b = nav.querySelector(`[data-tab="${t}"]`); b.innerHTML = icono(ic) + `<span>${txt}</span>`; nav.append(b); });
+
+  // Mini reproductor
+  mini.id = 'mMini';
+  mini.innerHTML = `<img alt=""><div class="mt"><div class="t"></div><div class="s"></div></div>
+    <button id="mMiniPlay" aria-label="Reproducir o pausar">${icono('play')}</button><div class="barrita"></div>`;
+  document.body.append(mini, nav);
+  mini.onclick = (e) => { if (!e.target.closest('#mMiniPlay')) abrirRepro(); };
+  $('#mMiniPlay').onclick = (e) => { e.stopPropagation(); playPausa(); };
+
+  // --- Pantalla 2: reproduciendo ---
+  repro.id = 'mRepro';
+  repro.setAttribute('aria-label', 'Reproduciendo');
+  repro.innerHTML = `
+    <div class="mTop"><button id="mCerrar" aria-label="Volver a la lista">${icono('abajo', 26)}</button>
+      <div class="mDesde"><small>Sonando desde</small><b id="mDesde"></b></div><span style="width:44px"></span></div>
+    <div id="hEscenario"></div>
+    <div id="mSeg" role="group" aria-label="Modo"><button data-v="1">${icono('video', 18)}Video</button><button data-v="0">${icono('audifonos', 18)}Solo audio</button></div>
+    <div class="mTit"><div id="hInfo"></div><button id="mFav" aria-label="Favorito">${icono('corazon', 26)}</button></div>
+    <div id="hBarra"></div><div id="hControles"></div><div id="mTiles"></div>`;
+  document.body.append(repro);
+  $('#hEscenario').replaceWith($('#escenario'));
+  $('#hInfo').replaceWith($('.ahora .info'));
+  $('#hBarra').replaceWith($('.barra'));
+  $('#hControles').replaceWith($('.controles'));
+  $('#mCerrar').onclick = cerrarArriba;
+  $('#mFav').onclick = () => { if (actual()) alternarFav(actual()); };
+
+  const pintarSeg = () => $('#mSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('activo', (b.dataset.v === '1') === estado.conVideo));
+  $('#mSeg').querySelectorAll('button').forEach((b) => b.onclick = () => { if ((b.dataset.v === '1') !== estado.conVideo) $('#bModo').click(); pintarSeg(); });
+  pintarSeg();
+
+  for (const [id, ic] of [['bMezclar', 'aleatorio'], ['bRepetir', 'repetir']]) $('#' + id).innerHTML = icono(ic, 22);
+  for (const [id, ic] of [['bAnt', 'anterior'], ['bSig', 'siguiente']]) $('#' + id).innerHTML = icono(ic, 30);
+
+  // Los 4 botones grandes: Letra, Ecualizador, Dormir, Descargar
+  for (const [id, ic, txt] of [['bLetra', 'microfono', 'Letra'], ['bEq', 'ecualizador', 'Ecualizador'], ['bDormir', 'luna', 'Dormir'], ['bDescargar', 'descargar', 'Descargar']]) {
+    const b = $('#' + id), chico = b.querySelector('small');
+    b.classList.remove('ico'); b.classList.add('mTile');
+    b.innerHTML = icono(ic, 22) + `<span>${txt}</span>`;
+    if (chico) b.querySelector('span').append(' ', chico);
+    $('#mTiles').append(b);
+  }
+  // Botones cuyo texto cambia el resto del programa: se traduce el texto a ícono
+  const vigilar = (el, fn) => { const o = new MutationObserver(() => { const t = el.textContent.trim(); if (t && !el.querySelector('svg')) fn(t); }); o.observe(el, { childList: true, characterData: true, subtree: true }); fn(el.textContent.trim()); };
+  const iconoPlay = (t) => t === '⏸' ? 'pausa' : t === '⏳' ? 'reloj' : 'play';
+  vigilar($('#bPlay'), (t) => { $('#bPlay').innerHTML = icono(iconoPlay(t), 30); $('#mMiniPlay').innerHTML = icono(iconoPlay(t)); });
+  vigilar($('#bDescargar'), (t) => {
+    const [ic, txt] = t === '✓' ? ['check', 'Descargada'] : t === '⏳' ? ['reloj', 'Bajando…'] : ['descargar', 'Descargar'];
+    $('#bDescargar').innerHTML = icono(ic, 22) + `<span>${txt}</span>`;
+  });
+
+  // --- Pantalla 3: letra a pantalla completa (el ecualizador sale desde abajo) ---
+  if (letraAbierta) alternarLetra();
+  $('#panelLetra .cab').insertAdjacentHTML('afterbegin', `<button id="mLetraCerrar" aria-label="Cerrar la letra">${icono('abajo', 24)}</button>`);
+  $('#mLetraCerrar').onclick = cerrarArriba;
+  $('#bLetra').onclick = () => { if (!letraAbierta) { alternarLetra(); history.pushState({ m: 'letra' }, ''); } };
+
+  // --- Volver (botón Atrás del celular o flechita): cierra lo que esté encima ---
+  function abrirRepro() {
+    if (repro.classList.contains('abierto')) return;
+    $('#mDesde').textContent = desde;
+    repro.classList.add('abierto');
+    history.pushState({ m: 'repro' }, '');
+  }
+  function cerrarArriba() { if (history.state && history.state.m) history.back(); else { if (letraAbierta) alternarLetra(); repro.classList.remove('abierto'); } }
+  function cerrarLocal() {   // deja abierto solo lo que corresponde al paso del historial
+    const m = history.state && history.state.m;
+    if (letraAbierta && m !== 'letra') alternarLetra();
+    if (m !== 'eq') $('#panelEq').classList.remove('abierto');
+    if (!m) repro.classList.remove('abierto');
+  }
+  addEventListener('popstate', cerrarLocal);
+  $('#bEq').addEventListener('click', () => {
+    if ($('#panelEq').classList.contains('abierto') && !(history.state && history.state.m === 'eq')) history.pushState({ m: 'eq' }, '');
+  });
+
+  // De dónde viene lo que suena ("Búsqueda: ...", "Favoritos", ...)
+  const tocarAntes = tocarDesdeLista;
+  tocarDesdeLista = function (i) {
+    if (estado.tab !== 'cola') {
+      desde = estado.tab === 'resultados' ? (ultimaBusqueda ? `Búsqueda: ${ultimaBusqueda}` : 'Búsqueda')
+        : estado.tab === 'favoritos' ? 'Tus favoritos' : 'Tus descargas';
+      localStorage.setItem('desde', desde);
+    }
+    tocarAntes(i);
+  };
+
+  // Mini reproductor y corazón siempre al día
+  function pintarMini() {
+    const c = actual();
+    mini.classList.toggle('ver', !!c);
+    if (!c) return;
+    if (mini.querySelector('img').getAttribute('src') !== c.miniatura) mini.querySelector('img').src = c.miniatura;
+    mini.querySelector('.t').textContent = $('#tituloAhora').textContent;
+    mini.querySelector('.s').textContent = c.canal || '';
+    $('#mFav').classList.toggle('fav', esFav(c.id));
+    $('#mFav').innerHTML = icono(esFav(c.id) ? 'corazonLleno' : 'corazon', 26);
+  }
+  new MutationObserver(pintarMini).observe($('#tituloAhora'), { childList: true, characterData: true, subtree: true });
+  for (const el of [audioEl, videoEl]) el.addEventListener('timeupdate', () => {
+    if (el !== activo) return;
+    const d = el.duration;
+    mini.querySelector('.barrita').style.width = (d && isFinite(d) ? Math.min(100, el.currentTime / d * 100) : 0) + '%';
+  });
+  const pintarAntes = pintar;
+  pintar = function () { pintarAntes(); pintarMini(); };
+  pintar();
+}
+if (document.documentElement.classList.contains('movil')) montarMovil();
 </script>
 </body>
 </html>

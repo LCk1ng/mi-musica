@@ -85,6 +85,13 @@ def buscar():
     q = (request.args.get("q") or "").strip()
     if not q:
         return jsonify([])
+    if request.args.get("tipo") == "canciones" and not q.startswith("http"):
+        # Solo canciones (YouTube Music): la version de estudio, con caratula cuadrada
+        try:
+            return jsonify([{"id": c["id"], "titulo": c["titulo"], "canal": c["artistas"], "duracion": c["duracion"],
+                             "miniatura": c["miniatura"], "en_vivo": False} for c in _ytmusic_canciones(q)])
+        except Exception as ex:
+            return jsonify({"error": str(ex)[:200]}), 400
     opts = dict(BASE_OPTS, extract_flat=True)
     # Si pegan un enlace (video o lista), se abre tal cual; si no, se busca.
     objetivo = q if q.startswith("http") else f"ytsearch25:{q}"
@@ -680,8 +687,14 @@ def _ytmusic_canciones(q):
                 info = textos(1)
                 dur = next((t for t in reversed(info) if re.fullmatch(r"\d+(:\d\d){1,2}", t)), "")
                 if vid:
+                    try:
+                        fotos = r["thumbnail"]["musicThumbnailRenderer"]["thumbnail"]["thumbnails"]
+                        foto = re.sub(r"=w\d+-h\d+", "=w240-h240", fotos[-1]["url"])
+                    except Exception:
+                        foto = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
                     out.append({"id": vid, "titulo": "".join(textos(0)),
-                                "artistas": "".join(info).split(" • ")[0], "duracion": _segundos(dur)})
+                                "artistas": "".join(info).split(" • ")[0], "duracion": _segundos(dur),
+                                "miniatura": foto})
                 return
             for v in n.values():
                 recorrer(v)
