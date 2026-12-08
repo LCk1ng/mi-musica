@@ -79,14 +79,15 @@ chaquopy {
             install("mutagen")
         }
     }
+    // Las rutas de Python de esta PC viven en ~/.gradle/gradle.properties (no en el proyecto)
     productFlavors {
         getByName("normal") {
             version = "3.15"
-            buildPython("C:/Users/leona/AppData/Local/Programs/Python/Python315/python.exe")
+            buildPython(providers.gradleProperty("MUSICAFV_PYTHON_315").getOrElse("python3.15"))
         }
         getByName("bits32") {
             version = "3.11"
-            buildPython("C:/Users/leona/AppData/Roaming/uv/python/cpython-3.11-windows-x86_64-none/python.exe")
+            buildPython(providers.gradleProperty("MUSICAFV_PYTHON_311").getOrElse("python3.11"))
         }
     }
     sourceSets {
