@@ -1,6 +1,7 @@
 """MusicaFV - reproductor personal de YouTube sin anuncios.
 Lo usa app.py (programa de escritorio); tambien se puede correr solo con python server.py.
 """
+import hashlib
 import json
 import os
 import re
@@ -8,6 +9,7 @@ import socket
 import subprocess
 import threading
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -127,9 +129,14 @@ def _descargar(vid, tipo):
         return _buscar_en_cache(vid, tipo)
 
 
-def _servir(vid, tipo):
+def _servir(vid, tipo, estricto=False):
     if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
         abort(404)
+    if estricto:  # sin respaldo: si no se puede, que falle para usar otra version
+        f = _descargar(vid, tipo)
+        if not f:
+            raise RuntimeError("sin archivo")
+        return send_file(f, mimetype=MIMES[f.suffix], conditional=True, max_age=86400)
     # Si ya esta descargada, suena desde tu carpeta (funciona sin internet)
     local = _archivo_descargado(vid, tipo)
     if local:
@@ -145,6 +152,15 @@ def _servir(vid, tipo):
 
 @app.get("/api/audio/<vid>")
 def audio(vid):
+    a = request.args
+    if a.get("musica") and len(vid) == 11 and not _archivo_descargado(vid, "audio"):
+        # Modo "solo audio": la cancion sin el relleno del video, si existe
+        v = _version_musica(vid, a.get("titulo", ""), a.get("canal", ""), float(a.get("duracion") or 0))
+        if v.get("musica"):
+            try:
+                return _servir(v["musica"], "audio", estricto=True)
+            except Exception:
+                pass  # si falla, suena la del video
     return _servir(vid, "audio")
 
 
@@ -204,7 +220,15 @@ def _ffmpeg(*args):
 def _hacer_descarga(c, tipo):
     clave = f"{c['id']}:{tipo}"
     try:
-        origen = _descargar(c["id"], tipo)
+        origen = None
+        if tipo == "audio":  # el MP3 se guarda en "version musica" (sin el relleno del video)
+            try:
+                v = _version_musica(c["id"], c.get("titulo", ""), c.get("canal", ""), float(c.get("duracion") or 0))
+                if v.get("musica"):
+                    origen = _descargar(v["musica"], "audio")
+            except Exception:
+                origen = None
+        origen = origen or _descargar(c["id"], tipo)
         if not origen:
             raise RuntimeError("no se pudo bajar")
         carpeta = CARPETAS[tipo]
@@ -287,6 +311,141 @@ def abrir_carpeta():
     carpeta.mkdir(parents=True, exist_ok=True)
     os.startfile(carpeta)
     return jsonify({"ok": True})
+
+
+# ------------------------------------------------------------------
+# "Version musica": la cancion sola, sin el relleno del video (intros, escenas)
+#  1) YouTube Music: la version oficial de audio de la misma cancion
+#  2) Si no hay: SponsorBlock marca las partes sin musica para saltarlas
+# ------------------------------------------------------------------
+VERSIONES = Path(__file__).parent / "datos" / "versiones.json"
+_ver_lock = threading.Lock()
+_ver_locks = {}
+
+
+def _normalizar(t):
+    t = unicodedata.normalize("NFKD", t.lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    t = re.sub(r"\(.*?\)|\[.*?\]", " ", t)
+    return re.findall(r"[a-z0-9]+", t)
+
+
+def _segundos(txt):
+    try:
+        partes = [int(x) for x in txt.split(":")]
+        return sum(v * 60 ** i for i, v in enumerate(reversed(partes)))
+    except ValueError:
+        return 0
+
+
+def _ytmusic_canciones(q):
+    cuerpo = {
+        "context": {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20251201.01.00", "hl": "es"}},
+        "query": q,
+        "params": "EgWKAQIIAWoKEAkQBRAKEAMQBA==",  # filtro: solo canciones
+    }
+    req = urllib.request.Request(
+        "https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
+        data=json.dumps(cuerpo).encode(),
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Origin": "https://music.youtube.com"},
+    )
+    datos = json.loads(urllib.request.urlopen(req, timeout=10).read())
+    out = []
+
+    def recorrer(n):
+        if isinstance(n, dict):
+            r = n.get("musicResponsiveListItemRenderer")
+            if r:
+                cols = r.get("flexColumns") or []
+
+                def textos(i):
+                    try:
+                        return [x["text"] for x in cols[i]["musicResponsiveListItemFlexColumnRenderer"]["text"]["runs"]]
+                    except Exception:
+                        return []
+
+                vid = (r.get("playlistItemData") or {}).get("videoId")
+                info = textos(1)
+                dur = next((t for t in reversed(info) if re.fullmatch(r"\d+(:\d\d){1,2}", t)), "")
+                if vid:
+                    out.append({"id": vid, "titulo": "".join(textos(0)),
+                                "artistas": "".join(info).split(" • ")[0], "duracion": _segundos(dur)})
+                return
+            for v in n.values():
+                recorrer(v)
+        elif isinstance(n, list):
+            for v in n:
+                recorrer(v)
+
+    recorrer(datos)
+    return out
+
+
+def _sponsorblock_saltos(vid):
+    prefijo = hashlib.sha256(vid.encode()).hexdigest()[:4]  # solo se envia un pedacito del codigo (privado)
+    url = f"https://sponsor.ajay.app/api/skipSegments/{prefijo}?categories=%5B%22music_offtopic%22%5D"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "MusicaFV"})
+        datos = json.loads(urllib.request.urlopen(req, timeout=8).read())
+    except Exception:
+        return []
+    return [s["segment"] for d in datos if d.get("videoID") == vid for s in d.get("segments", [])]
+
+
+def _version_musica(vid, titulo, canal, duracion):
+    with _ver_lock:
+        cache = _leer_json(VERSIONES, {})
+        if vid in cache:
+            return cache[vid]
+        lock = _ver_locks.setdefault(vid, threading.Lock())
+    with lock:
+        cache = _leer_json(VERSIONES, {})
+        if vid in cache:
+            return cache[vid]
+        palabras_video = set(_normalizar(f"{titulo} {canal}"))
+        artista, cancion = _separar_titulo(titulo, canal)
+        elegida = None
+        try:
+            q = f"{artista} {cancion}" if artista.lower() not in cancion.lower() else cancion
+            for c in _ytmusic_canciones(q)[:6]:
+                pal = _normalizar(c["titulo"])
+                if not pal:
+                    continue
+                coincide = sum(p in palabras_video for p in pal) / len(pal)
+                artistas = _normalizar(c["artistas"])
+                mismo_artista = any(p in palabras_video for p in artistas if len(p) > 2)
+                dur_ok = not duracion or not c["duracion"] or (duracion * 0.45 <= c["duracion"] <= duracion + 15)
+                if coincide >= 0.75 and mismo_artista and dur_ok:
+                    elegida = c
+                    break
+        except Exception:
+            return {"musica": None, "saltos": [], "error": True}  # sin internet: no se guarda
+        datos = {
+            "musica": elegida["id"] if elegida and elegida["id"] != vid else None,
+            "duracion": elegida["duracion"] if elegida else 0,
+            "saltos": [] if elegida else _sponsorblock_saltos(vid),
+        }
+        with _ver_lock:
+            cache = _leer_json(VERSIONES, {})
+            cache[vid] = datos
+            VERSIONES.parent.mkdir(parents=True, exist_ok=True)
+            VERSIONES.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        return datos
+
+
+def _leer_json(ruta, defecto):
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except Exception:
+        return defecto
+
+
+@app.get("/api/version/<vid>")
+def version_musica(vid):
+    if len(vid) != 11:
+        abort(404)
+    a = request.args
+    return jsonify(_version_musica(vid, a.get("titulo", ""), a.get("canal", ""), float(a.get("duracion") or 0)))
 
 
 # ------------------------------------------------------------------

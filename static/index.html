@@ -410,7 +410,8 @@ function parsearLRC(txt) {
 }
 let modoSimple = false;
 const desfases = JSON.parse(localStorage.getItem('desfases') || '{}');   // ajuste de ritmo por canción
-const desfase = () => (actual() && desfases[actual().id]) || 0;
+const claveDesfase = () => actual() ? actual().id + (enVersionMusica() ? ':m' : '') : '';
+const desfase = () => (actual() && desfases[claveDesfase()]) || 0;
 
 async function cargarLetra() {
   const c = actual(), caja = $('#lineas');
@@ -492,7 +493,7 @@ function pintarDesfase() {
 function moverDesfase(paso) {
   const c = actual(); if (!c) return;
   const v = Math.round((desfase() + paso) * 10) / 10;
-  if (v) desfases[c.id] = v; else delete desfases[c.id];
+  if (v) desfases[claveDesfase()] = v; else delete desfases[claveDesfase()];
   localStorage.setItem('desfases', JSON.stringify(desfases));
   pintarDesfase(); scrollManual = 0; sincronizarLetra(true);
 }
@@ -786,6 +787,32 @@ videoEl.addEventListener('error', () => {
   if (activo === videoEl) hacerActivo(audioEl);
 });
 
+/* ---------- "Versión música": sin el relleno del video ---------- */
+let versionActual = null;          // { musica: id|null, saltos: [[ini, fin]] }
+function urlAudio(c, musica) {
+  if (!musica) return `/api/audio/${c.id}`;
+  const q = new URLSearchParams({ musica: 1, titulo: c.titulo, canal: c.canal || '', duracion: c.duracion || 0 });
+  return `/api/audio/${c.id}?${q}`;
+}
+async function cargarVersion(c) {
+  versionActual = null;
+  try {
+    const q = new URLSearchParams({ titulo: c.titulo, canal: c.canal || '', duracion: c.duracion || 0 });
+    const v = await (await fetch(`/api/version/${c.id}?${q}`)).json();
+    if (actual() && actual().id === c.id) {
+      versionActual = v; pintarDesfase();
+      if (!estado.conVideo && audioEl.dataset.musica === '1')
+        $('#canalAhora').textContent = (c.canal || '') + (v.musica ? ' · 🎵 versión canción' : v.saltos && v.saltos.length ? ' · ✂ sin relleno' : '');
+    }
+  } catch {}
+}
+const enVersionMusica = () => activo === audioEl && audioEl.dataset.musica === '1' && versionActual && versionActual.musica;
+function ponerAudio(c, musica) {
+  audioEl.dataset.musica = musica ? '1' : '';
+  audioEl.dataset.reintento = '';
+  audioEl.src = urlAudio(c, musica);
+}
+
 function reproducir(i, auto = true) {
   if (i < 0 || i >= estado.cola.length) return;
   estado.pos = i; guardar();
@@ -793,7 +820,8 @@ function reproducir(i, auto = true) {
   quiereSonar = auto;
   videoEl.pause(); audioEl.pause();
   activo = audioEl;
-  audioEl.src = `/api/audio/${c.id}`;
+  ponerAudio(c, !estado.conVideo);       // en "Solo audio" suena la canción sin relleno
+  cargarVersion(c);
   audioEl.volume = Number($('#volumen').value);
   if (auto) audioEl.play().catch(() => {});
   videoEl.removeAttribute('data-id'); videoEl.removeAttribute('src'); videoEl.load();
@@ -839,8 +867,8 @@ function actualizarDuracion() {
 function prepararSiguiente() {
   const sig = estado.cola[estado.pos + 1];
   if (!sig) return;
-  const tipo = estado.conVideo ? 'video' : 'audio';
-  fetch(`/api/${tipo}/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
+  const url = estado.conVideo ? `/api/video/${sig.id}` : urlAudio(sig, true);
+  fetch(url, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
 }
 
 // Eventos de ambos reproductores (solo cuenta el activo)
@@ -858,6 +886,14 @@ for (const el of [audioEl, videoEl]) {
   el.addEventListener('timeupdate', () => {
     if (el !== activo) return;
     if (!arrastrando) $('#progreso').value = Math.floor(el.currentTime);
+    // Sin versión limpia: salta las partes sin música (intros, escenas) que marcó SponsorBlock
+    if (el === audioEl && !estado.conVideo && versionActual && !versionActual.musica) {
+      const salto = (versionActual.saltos || []).find(([a, b]) => el.currentTime >= a && el.currentTime < b - 0.3);
+      if (salto) {
+        if (salto[1] >= (el.duration || 1e9) - 1) { siguiente(); return; }
+        el.currentTime = salto[1];
+      }
+    }
     sincronizarLetra();
     $('#tActual').textContent = tiempo(el.currentTime);
     if ('mediaSession' in navigator && el.duration && isFinite(el.duration)) {
@@ -868,6 +904,14 @@ for (const el of [audioEl, videoEl]) {
 audioEl.addEventListener('loadstart', () => { if (activo === audioEl && audioEl.src) $('#bPlay').textContent = '⏳'; });
 audioEl.addEventListener('error', () => {
   if (activo !== audioEl || !actual() || !audioEl.src) return;
+  if (audioEl.dataset.musica === '1' && !audioEl.dataset.reintento) {   // falló la versión música: usar la del video
+    const t = audioEl.currentTime;
+    audioEl.dataset.musica = ''; audioEl.dataset.reintento = '1';
+    audioEl.src = urlAudio(actual(), false);
+    audioEl.addEventListener('loadedmetadata', () => { audioEl.currentTime = t; }, { once: true });
+    if (quiereSonar) audioEl.play().catch(() => {});
+    return;
+  }
   $('#tituloAhora').textContent = 'No se pudo reproducir: ' + actual().titulo;
   $('#tituloAhora').classList.add('error');
   setTimeout(siguiente, 1500);
@@ -896,10 +940,18 @@ $('#bModo').onclick = () => {
   if (estado.conVideo) cargarVideo(c);
   else {
     $('#avisoVideo').style.display = 'none';
-    if (activo === videoEl) {
-      if (audioEl.readyState >= 2) hacerActivo(audioEl);
-      else { const t = videoEl.currentTime; audioEl.addEventListener('canplay', () => { audioEl.currentTime = t; hacerActivo(audioEl); }, { once: true }); }
-    }
+    // Pasar a la canción sin relleno, más o menos en el mismo punto
+    const t = activo.currentTime, sonaba = !activo.paused;
+    videoEl.pause();
+    if (audioEl.dataset.musica !== '1') {
+      audioEl.pause();
+      ponerAudio(c, true);
+      activo = audioEl;
+      audioEl.addEventListener('loadedmetadata', () => {
+        audioEl.currentTime = Math.min(t, (audioEl.duration || t + 1) - 1);
+        if (sonaba || quiereSonar) audioEl.play().catch(() => {});
+      }, { once: true });
+    } else if (activo === videoEl) hacerActivo(audioEl);
   }
   mostrarEscenario();
 };
