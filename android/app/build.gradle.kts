@@ -1,0 +1,104 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id("com.android.application")
+    id("com.chaquo.python")
+}
+
+// La version sale del mismo version.json que usa la PC (asi PC y celular van juntos)
+@Suppress("UNCHECKED_CAST")
+val infoVersion = JsonSlurper().parse(rootProject.file("../version.json")) as Map<String, Any>
+val nombreVersion = infoVersion["version"] as String
+val codigoVersion = nombreVersion.split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + it[2] }
+
+android {
+    namespace = "io.github.lck1ng.musicafv"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "io.github.lck1ng.musicafv"
+        minSdk = 24   // Android 7.0 en adelante
+        targetSdk = 37
+        versionCode = codigoVersion
+        versionName = nombreVersion
+    }
+
+    // Dos versiones: "normal" (64 bits, casi todos los celulares) y "bits32" (celulares economicos de 32 bits).
+    // Python 3.12+ ya no existe para 32 bits, por eso esa usa Python 3.11.
+    flavorDimensions += "abi"
+    productFlavors {
+        create("normal") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        }
+        create("bits32") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("armeabi-v7a", "x86") }
+        }
+    }
+
+    // Clave de firma: vive FUERA del proyecto (~/.gradle/gradle.properties). Sin la misma clave,
+    // Android no deja actualizar la app instalada.
+    signingConfigs {
+        create("musicafv") {
+            val archivo = providers.gradleProperty("MUSICAFV_FIRMA_ARCHIVO").orNull
+            if (archivo != null) {
+                storeFile = file(archivo)
+                storePassword = providers.gradleProperty("MUSICAFV_FIRMA_CLAVE").get()
+                keyAlias = "musicafv"
+                keyPassword = providers.gradleProperty("MUSICAFV_FIRMA_CLAVE").get()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("musicafv")
+        }
+    }
+}
+
+// Los archivos compartidos con la PC (motor y pantalla) se copian al armar la APK
+val copiarCompartido = tasks.register<Sync>("copiarCompartido") {
+    from(rootProject.file("..")) {
+        include("server.py", "actualizador.py", "version.json", "actualizar.json", "static/**")
+    }
+    into(layout.buildDirectory.dir("compartido"))
+}
+tasks.configureEach {
+    if (name.contains("PythonSources") || name.contains("PythonRequirements")) dependsOn(copiarCompartido)
+}
+
+chaquopy {
+    defaultConfig {
+        pip {
+            install("yt-dlp")
+            install("flask")
+            install("waitress")
+            install("mutagen")
+        }
+    }
+    productFlavors {
+        getByName("normal") {
+            version = "3.15"
+            buildPython("C:/Users/leona/AppData/Local/Programs/Python/Python315/python.exe")
+        }
+        getByName("bits32") {
+            version = "3.11"
+            buildPython("C:/Users/leona/AppData/Roaming/uv/python/cpython-3.11-windows-x86_64-none/python.exe")
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            srcDir("src/main/python")
+            srcDir(layout.buildDirectory.dir("compartido"))
+        }
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.media:media:1.8.0")
+    implementation("androidx.webkit:webkit:1.18.0")
+}

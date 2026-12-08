@@ -1,0 +1,196 @@
+package io.github.lck1ng.musicafv
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.window.OnBackInvokedDispatcher
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import java.net.InetSocketAddress
+import java.net.Socket
+
+class MainActivity : Activity() {
+
+    private lateinit var web: WebView
+    private lateinit var raiz: FrameLayout
+    private var pantallaCompleta: View? = null
+    private var alSalirDePantallaCompleta: WebChromeClient.CustomViewCallback? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        pedirPermisos()
+        ContextCompat.startForegroundService(this, Intent(this, MotorService::class.java))
+
+        raiz = FrameLayout(this).apply { setBackgroundColor(FONDO) }
+        web = WebView(this).apply {
+            setBackgroundColor(FONDO)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            addJavascriptInterface(Puente(), "MusicaFVApp")
+            webViewClient = object : WebViewClient() {
+                // Los enlaces de afuera (GitHub, etc.) se abren en el navegador
+                override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                    if (req.url.host == "127.0.0.1") return false
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, req.url)) }
+                    return true
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    pantallaCompleta = view
+                    alSalirDePantallaCompleta = callback
+                    raiz.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                    web.visibility = View.GONE
+                }
+                override fun onHideCustomView() = salirDePantallaCompleta()
+            }
+        }
+        raiz.addView(web)
+        // Que nada quede debajo de la barra de estado, la camara o los botones (Android 15/16 dibujan de borde a borde)
+        ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            insets
+        }
+        setContentView(raiz)
+
+        // Boton Atras: Android 13+ usa el sistema nuevo (obligatorio en Android 16); antes, onBackPressed
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { atras() }
+        }
+
+        web.loadData(PANTALLA_CARGANDO, "text/html", "utf-8")
+        esperarMotor()
+    }
+
+    private fun pedirPermisos() {
+        val faltan = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= 33 && !tiene(Manifest.permission.POST_NOTIFICATIONS)) {
+            faltan += Manifest.permission.POST_NOTIFICATIONS
+        }
+        if (Build.VERSION.SDK_INT <= 29 && !tiene(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+            faltan += Manifest.permission.WRITE_EXTERNAL_STORAGE   // Android 7 a 10: para guardar descargas
+        }
+        if (faltan.isNotEmpty()) requestPermissions(faltan.toTypedArray(), 1)
+    }
+
+    private fun tiene(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    private fun esperarMotor() {
+        Thread {
+            while (true) {
+                try {
+                    Socket().use { it.connect(InetSocketAddress("127.0.0.1", MotorService.PUERTO), 300) }
+                    break
+                } catch (_: Exception) {
+                    Thread.sleep(250)
+                }
+            }
+            runOnUiThread { web.loadUrl("http://127.0.0.1:${MotorService.PUERTO}/?app=android") }
+        }.start()
+    }
+
+    private fun salirDePantallaCompleta() {
+        pantallaCompleta?.let { raiz.removeView(it) }
+        pantallaCompleta = null
+        web.visibility = View.VISIBLE
+        alSalirDePantallaCompleta?.onCustomViewHidden()
+        alSalirDePantallaCompleta = null
+    }
+
+    private fun atras() {
+        when {
+            pantallaCompleta != null -> salirDePantallaCompleta()
+            web.canGoBack() -> web.goBack()
+            else -> moveTaskToBack(true)   // la musica sigue sonando
+        }
+    }
+
+    @Deprecated("Solo para Android 12 o anterior")
+    override fun onBackPressed() = atras()
+
+    /** Lo que la pantalla (JavaScript) puede pedirle al celular. */
+    inner class Puente {
+        @JavascriptInterface fun marca(): String = Build.MANUFACTURER.lowercase()
+
+        @JavascriptInterface fun androidVersion(): Int = Build.VERSION.SDK_INT
+
+        @JavascriptInterface fun version(): String =
+            runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }.getOrDefault("")
+
+        @JavascriptInterface fun bateriaLibre(): Boolean =
+            (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+
+        /** Abre la ventana de Android: "¿Permitir que MusicaFV funcione en segundo plano?" */
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface fun pedirBateria() {
+            runOnUiThread {
+                val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                if (runCatching { startActivity(i) }.isFailure) {
+                    runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                }
+            }
+        }
+
+        /** Abre el ajuste propio de cada marca para dejar que la app siga activa (inicio automatico). */
+        @JavascriptInterface fun abrirAjusteMarca(): Boolean {
+            for ((pkg, clase) in AJUSTES_MARCA) {
+                val i = Intent().setComponent(ComponentName(pkg, clase)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { startActivity(i) }.isSuccess) return true
+            }
+            runCatching {
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+            return false
+        }
+    }
+
+    companion object {
+        private val FONDO = Color.parseColor("#131318")
+
+        /** Pantallas de "inicio automatico / segundo plano" de cada marca (se prueba una por una). */
+        private val AJUSTES_MARCA = listOf(
+            "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.oplus.safecenter" to "com.oplus.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
+            "com.samsung.android.lool" to "com.samsung.android.sm.battery.ui.BatteryActivity",
+            "com.oneplus.security" to "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
+            "com.asus.mobilemanager" to "com.asus.mobilemanager.powersaver.PowerSaverSettings",
+            "com.letv.android.letvsafe" to "com.letv.android.letvsafe.AutobootManageActivity",
+        )
+
+        private const val PANTALLA_CARGANDO = """
+            <html><body style="margin:0;background:#131318;color:#9d9aab;font-family:sans-serif;
+            display:flex;align-items:center;justify-content:center;height:100vh">
+            <div style="text-align:center"><div style="font-size:22px;font-weight:800;color:#b67cff">MusicaFV</div>
+            <div style="margin-top:10px">Encendiendo el motor…</div></div></body></html>
+        """
+    }
+}

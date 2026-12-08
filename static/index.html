@@ -151,6 +151,59 @@
     #volumen { display:none; }
   }
 
+  /* ---------- Celular (app Android o pantalla angosta) ---------- */
+  html.movil body { grid-template-rows:auto auto 1fr auto; grid-template-columns:minmax(0, 1fr); padding-bottom:64px; }
+  html.movil header > *, html.movil footer > *, html.movil .cuerpo > *, html.movil .ahora .info { min-width:0; }
+  html.movil form { max-width:none; }
+  html.movil header { gap:10px; padding:10px 12px; }
+  html.movil .logo span, html.movil .version { display:none; }
+  html.movil .logo img { width:32px; height:32px; }
+  html.movil input[type=search] { font-size:16px; padding:10px 14px; }
+  html.movil .btn-buscar { padding:0 14px; }
+  html.movil .cuerpo { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+  html.movil .escenario { order:-1; aspect-ratio:16 / 9; max-height:34vh; width:100%; }
+  html.movil .escenario:has(#bienvenida:not([style*="none"])) { display:none; }
+  html.movil .izq { border-right:0; }
+  html.movil nav { position:fixed; left:0; right:0; bottom:0; z-index:30; display:grid; grid-template-columns:repeat(4, 1fr);
+    gap:0; padding:4px 0 6px; background:#131318; border-top:1px solid var(--borde); }
+  html.movil nav button { background:none; border-radius:0; padding:12px 0; font-size:13px; }
+  html.movil nav button.activo { background:none; color:var(--acento); font-weight:700; }
+  html.movil #lista { padding:6px 4px 12px; }
+  html.movil .fila { padding:6px; gap:10px; }
+  html.movil .fila img { width:64px; height:40px; }
+  html.movil .acc { width:44px; height:44px; font-size:18px; }
+  html.movil .herr { padding:4px 6px 10px; }
+  html.movil footer { grid-template-columns:1fr; gap:6px; padding:8px 12px 6px; background:#1b1b23; }
+  html.movil .ahora img { width:44px; height:44px; }
+  html.movil .centro { width:100%; }
+  html.movil .controles { gap:14px; }
+  html.movil .controles button { width:44px; height:44px; font-size:20px; }
+  html.movil .controles .play { width:54px; height:54px; font-size:22px; }
+  html.movil .der { justify-content:space-around; gap:2px !important; }
+  html.movil .der > span, html.movil #volumen { display:none; }
+  html.movil .ico { min-width:44px; height:44px; font-size:19px; }
+  html.movil #panelEq { left:8px; right:8px; width:auto; bottom:150px; padding:14px; }
+  html.movil .banda input { height:110px; }
+  html.movil .presets { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  html.movil .linea { font-size:20px; }
+  html.movil #lineas { padding:20vh 18px; }
+  html.movil #toast { bottom:200px; }
+  html.movil .escenario .grande { padding:8px 12px; }
+
+  html.app-android #bAbrirCarpeta, html.app-android .chip.carpeta { display:none; }
+  #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
+  #guiaBateria.abierta { display:flex; }
+  #guiaBateria .hoja { width:min(520px, 100%); background:#1f1f27; border-radius:22px 22px 0 0; padding:22px 20px 26px;
+    border-top:1px solid var(--borde); display:flex; flex-direction:column; gap:14px; }
+  #guiaBateria h2 { margin:0; font-size:19px; }
+  #guiaBateria p { margin:0; color:var(--suave); font-size:14px; line-height:1.5; }
+  #guiaBateria .paso { display:flex; gap:12px; align-items:center; }
+  #guiaBateria .num { width:28px; height:28px; border-radius:50%; background:var(--degradado); color:#fff; font-weight:700;
+    display:grid; place-items:center; flex:none; font-size:14px; }
+  #guiaBateria button.grande { flex:1; min-height:48px; border-radius:14px; background:#2b2b36; font-size:15px; font-weight:600; text-align:left; padding:0 14px; }
+  #guiaBateria button.grande.hecho { background:#22d3ee22; color:#67e8f9; }
+  #guiaBateria .listo { min-height:48px; border-radius:999px; background:var(--degradado); color:#fff; font-weight:700; font-size:15px; }
+
   /* ---------- Bienvenida animada ---------- */
   #intro { position:fixed; inset:0; z-index:50; background:#131318; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:22px; cursor:pointer; overflow:hidden; }
@@ -185,6 +238,19 @@
 </style>
 </head>
 <body>
+<script>
+  // En la app de Android (o en una pantalla angosta y tactil) se usa el diseño de celular.
+  // En tablets o con el celular girado (pantalla ancha) se usa el diseño de PC.
+  const APP_ANDROID = /[?&]app=android/.test(location.search) && !!window.MusicaFVApp;
+  function ajustarDiseno() {
+    const angosta = innerWidth < 760;
+    const movil = /[?&]movil=1/.test(location.search) || (angosta && (APP_ANDROID || matchMedia('(pointer: coarse)').matches));
+    document.documentElement.classList.toggle('movil', movil);
+    document.documentElement.classList.toggle('app-android', APP_ANDROID);
+  }
+  ajustarDiseno();
+  addEventListener('resize', ajustarDiseno);
+</script>
 <div id="intro" title="Clic para entrar">
   <div class="halo"></div>
   <img class="dibujo" src="/marca/intro-dibujo.png" alt="">
@@ -259,6 +325,16 @@
   <button data-tipo="video">🎬 Video (MP4)</button>
 </div>
 <div id="toast"></div>
+<div id="guiaBateria" role="dialog" aria-labelledby="guiaTitulo">
+  <div class="hoja">
+    <h2 id="guiaTitulo">Para que la música no se corte</h2>
+    <p id="guiaTexto">Algunos celulares cierran las apps cuando apagas la pantalla. Haz estos dos pasos una sola vez.</p>
+    <div class="paso"><span class="num">1</span><button class="grande" id="guiaPaso1">Permitir funcionar en segundo plano</button></div>
+    <div class="paso"><span class="num">2</span><button class="grande" id="guiaPaso2">Abrir el ajuste de tu celular</button></div>
+    <p id="guiaMarca"></p>
+    <button class="listo" id="guiaListo">Listo</button>
+  </div>
+</div>
 <div class="menu" id="menuDormir"><div class="cab">Apagar la música en…</div>
   <button data-min="15">15 minutos</button>
   <button data-min="30">30 minutos</button>
@@ -1066,6 +1142,39 @@ if (actual()) reproducir(estado.pos, false);
 else if (letraAbierta) cargarLetra();
 mostrarEscenario();
 pintar();
+
+/* ---------- App de Android: guía para que la música no se corte (cambia según la marca) ---------- */
+if (APP_ANDROID) {
+  const app = window.MusicaFVApp;
+  const marca = (app.marca() || '').toLowerCase();
+  const consejos = [
+    [/honor|huawei/, 'Honor / Huawei', 'En el paso 2 busca MusicaFV, apaga el interruptor y deja encendidos los tres: Inicio automático, Inicio secundario y Ejecutar en segundo plano.'],
+    [/xiaomi|redmi|poco/, 'Xiaomi', 'En el paso 2 activa Inicio automático. Luego en Ahorro de batería elige Sin restricciones.'],
+    [/samsung/, 'Samsung', 'En el paso 2 entra a Límites de uso en segundo plano y saca a MusicaFV de las apps en suspensión.'],
+    [/oppo|realme|oneplus/, 'Oppo / Realme / OnePlus', 'En el paso 2 permite Inicio automático y Actividad en segundo plano.'],
+    [/vivo|iqoo/, 'Vivo', 'En el paso 2 permite Inicio automático y Alto consumo en segundo plano.'],
+    [/motorola|google|nokia|sony/, '', 'Con el paso 1 normalmente basta.'],
+  ];
+  const c = consejos.find(([re]) => re.test(marca));
+  $('#guiaMarca').textContent = c ? c[2] : 'En el paso 2 busca la opción de batería y elige Sin restricciones.';
+  if (c && c[1]) $('#guiaPaso2').textContent = `Abrir el ajuste de ${c[1]}`;
+  const pintarPaso1 = () => {
+    const ok = app.bateriaLibre();
+    $('#guiaPaso1').classList.toggle('hecho', ok);
+    $('#guiaPaso1').textContent = ok ? '✓ Ya puede funcionar en segundo plano' : 'Permitir funcionar en segundo plano';
+  };
+  $('#guiaPaso1').onclick = () => app.pedirBateria();
+  $('#guiaPaso2').onclick = () => { app.abrirAjusteMarca(); $('#guiaPaso2').classList.add('hecho'); localStorage.setItem('guiaPaso2', '1'); };
+  $('#guiaListo').onclick = () => { $('#guiaBateria').classList.remove('abierta'); localStorage.setItem('guiaBateria', 'vista'); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pintarPaso1(); });
+  pintarPaso1();
+  if (localStorage.getItem('guiaPaso2')) $('#guiaPaso2').classList.add('hecho');
+  if (!localStorage.getItem('guiaBateria') && !app.bateriaLibre()) setTimeout(() => $('#guiaBateria').classList.add('abierta'), 2600);
+  // En Android las canciones se guardan como M4A (misma calidad, se abre en cualquier celular)
+  const bCancion = document.querySelector('#menuDesc [data-tipo=audio]');
+  if (bCancion) bCancion.textContent = '🎵 Canción (M4A)';
+  const v = app.version(); if (v) $('#version').textContent = 'v' + v;
+}
 </script>
 </body>
 </html>

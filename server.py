@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -16,7 +17,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import imageio_ffmpeg
+try:  # en Android no hay ffmpeg: se usan otros caminos
+    import imageio_ffmpeg
+except ImportError:
+    imageio_ffmpeg = None
 import yt_dlp
 from flask import Flask, Response, abort, jsonify, redirect, request, send_file, send_from_directory
 
@@ -41,10 +45,12 @@ BASE_OPTS = {
     "js_runtimes": _motores_js(),
 }
 
-CACHE = Path(__file__).parent / "cache"
-CACHE.mkdir(exist_ok=True)
+ANDROID = os.environ.get("MUSICAFV_ANDROID") == "1"
+DATOS = Path(os.environ.get("MUSICAFV_DATOS") or Path(__file__).parent / "datos")
+CACHE = Path(os.environ.get("MUSICAFV_CACHE") or Path(__file__).parent / "cache")
+CACHE.mkdir(parents=True, exist_ok=True)
 LIMITE_CACHE = 2 * 1024**3  # 2 GB de canciones guardadas como maximo
-FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe() if imageio_ffmpeg else None
 
 
 def _limpiar(e):
@@ -95,7 +101,9 @@ TIPOS = {
     # tipo: (formato de yt-dlp, nombre del archivo, extensiones validas)
     "audio": ("bestaudio[ext=m4a]/bestaudio", "%(id)s.audio.%(ext)s", (".m4a", ".webm")),
     "video": (
-        "bv*[vcodec^=avc1][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/b",
+        # Sin ffmpeg (Android) no se puede unir imagen y sonido: se usa un video que ya viene unido
+        "bv*[vcodec^=avc1][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/b" if FFMPEG
+        else "b[ext=mp4][vcodec^=avc1][height<=720]/b[ext=mp4]/18",
         "%(id)s.video.%(ext)s",
         (".mp4",),
     ),
@@ -362,6 +370,8 @@ def vivo(vid):
     ffmpeg se cierra apenas se deja de escuchar."""
     if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
         abort(404)
+    if not FFMPEG:
+        abort(501)  # Android: todavia no
     con_video = request.args.get("video") == "1"
     formato = "bestvideo[height<=720][vcodec^=avc1]+bestaudio/best[height<=720]" if con_video else "bestaudio/best"
     try:
@@ -447,10 +457,11 @@ def _preparar_una(c):
 # Descargas: guardar en la PC lo que te gusta (MP3 o video MP4)
 # ------------------------------------------------------------------
 CARPETAS = {
-    "audio": Path.home() / "Music" / "MusicaFV",
-    "video": Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "MusicaFV",
+    "audio": Path(os.environ.get("MUSICAFV_MUSICA") or Path.home() / "Music" / "MusicaFV"),
+    "video": Path(os.environ.get("MUSICAFV_VIDEOS")
+                  or Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "MusicaFV"),
 }
-BIBLIOTECA = Path(__file__).parent / "datos" / "biblioteca.json"
+BIBLIOTECA = DATOS / "biblioteca.json"
 _bib_lock = threading.Lock()
 _trabajos = {}  # "id:tipo" -> {"estado": "bajando" | "listo" | "error", "titulo": ...}
 
@@ -507,13 +518,15 @@ def _hacer_descarga(c, tipo):
             raise RuntimeError("no se pudo bajar")
         carpeta = CARPETAS[tipo]
         carpeta.mkdir(parents=True, exist_ok=True)
-        ext = ".mp3" if tipo == "audio" else ".mp4"
+        ext = (".mp3" if FFMPEG else ".m4a") if tipo == "audio" else ".mp4"
         destino = carpeta / f"{_nombre_seguro(c['titulo'])}{ext}"
         if destino.exists():
             destino = carpeta / f"{_nombre_seguro(c['titulo'])} ({c['id']}){ext}"
         meta = ["-metadata", f"title={c['titulo']}", "-metadata", f"artist={c.get('canal', '')}",
                 "-metadata", "comment=Descargado con MusicaFV"]
-        if tipo == "audio":
+        if not FFMPEG:  # Android: se copia tal cual y se le ponen titulo, artista y caratula
+            _copiar_con_etiquetas(origen, destino, c)
+        elif tipo == "audio":
             portada = CACHE / f"{c['id']}.portada.jpg"
             try:
                 req = urllib.request.Request(f"https://i.ytimg.com/vi/{c['id']}/hqdefault.jpg",
@@ -540,6 +553,26 @@ def _hacer_descarga(c, tipo):
         _trabajos[clave] = {"estado": "listo", "titulo": c["titulo"], "tipo": tipo}
     except Exception:
         _trabajos[clave] = {"estado": "error", "titulo": c.get("titulo", ""), "tipo": tipo}
+
+
+def _copiar_con_etiquetas(origen, destino, c):
+    shutil.copyfile(origen, destino)
+    try:
+        from mutagen.mp4 import MP4, MP4Cover
+
+        m = MP4(str(destino))
+        m["©nam"] = c["titulo"]
+        m["©ART"] = c.get("canal", "")
+        m["©cmt"] = "Descargado con MusicaFV"
+        try:
+            req = urllib.request.Request(f"https://i.ytimg.com/vi/{c['id']}/hqdefault.jpg",
+                                         headers={"User-Agent": "Mozilla/5.0"})
+            m["covr"] = [MP4Cover(urllib.request.urlopen(req, timeout=15).read(), MP4Cover.FORMAT_JPEG)]
+        except Exception:
+            pass
+        m.save()
+    except Exception:
+        pass  # sin etiquetas igual suena
 
 
 @app.post("/api/descargar")
@@ -583,6 +616,8 @@ def abrir_carpeta():
     tipo = (request.get_json(silent=True) or {}).get("tipo", "audio")
     carpeta = CARPETAS.get(tipo, CARPETAS["audio"])
     carpeta.mkdir(parents=True, exist_ok=True)
+    if ANDROID:
+        return jsonify({"ok": False})
     if os.name == "nt":
         os.startfile(carpeta)
     else:  # Mac: open / Linux: xdg-open
@@ -595,7 +630,7 @@ def abrir_carpeta():
 #  1) YouTube Music: la version oficial de audio de la misma cancion
 #  2) Si no hay: SponsorBlock marca las partes sin musica para saltarlas
 # ------------------------------------------------------------------
-VERSIONES = Path(__file__).parent / "datos" / "versiones.json"
+VERSIONES = DATOS / "versiones.json"
 _ver_lock = threading.Lock()
 _ver_locks = {}
 
@@ -728,7 +763,7 @@ def version_musica(vid):
 # ------------------------------------------------------------------
 # Letras sincronizadas (LRCLIB, gratis y abierto: https://lrclib.net)
 # ------------------------------------------------------------------
-LETRAS = Path(__file__).parent / "datos" / "letras"
+LETRAS = DATOS / "letras"
 _RUIDO = re.compile(
     r"\b(official|oficial|music|video|videoclip|lyrics?|letra|audio|visuali[sz]er|hd|hq|4k|remaster(ed)?|"
     r"en vivo|live|mv|clip)\b",
