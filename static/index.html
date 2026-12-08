@@ -22,6 +22,21 @@
   input[type=search] { flex:1; font-size:15px; padding:10px 16px; border-radius:999px; border:1px solid var(--borde);
     background:var(--panel); color:var(--texto); outline:none; user-select:text; }
   input[type=search]:focus { border-color:var(--acento); }
+  #bVoz { width:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:50%; background:var(--panel); border:1px solid var(--borde); color:var(--texto); }
+  #bVoz:hover { color:var(--acento); }
+  #panelVoz { position:fixed; inset:0; z-index:95; display:none; place-items:center; background:#000a; padding:20px; }
+  #panelVoz.abierto { display:grid; }
+  #panelVoz .caja { width:min(360px, 100%); background:#1c1c24; border:1px solid var(--borde); border-radius:20px; padding:26px 22px 20px;
+    display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; box-shadow:0 20px 50px #000c; }
+  #panelVoz .onda { width:84px; height:84px; border-radius:50%; display:grid; place-items:center; color:#fff; background:var(--degradado); margin-bottom:6px; }
+  #panelVoz.escuchando .onda { animation:latido 1.1s ease-in-out infinite; }
+  @keyframes latido { 0%,100% { box-shadow:0 0 0 0 #a855f766; } 50% { box-shadow:0 0 0 16px #a855f700; } }
+  @media (prefers-reduced-motion: reduce) { #panelVoz.escuchando .onda { animation:none; } }
+  #vozTexto { font-size:18px; font-weight:700; margin:0; }
+  #vozAyuda { color:var(--suave); font-size:13px; line-height:1.45; }
+  #panelVoz .botones { display:flex; gap:8px; margin-top:10px; }
+  #panelVoz .botones button { min-height:42px; padding:0 20px; border-radius:999px; background:var(--panel); border:1px solid var(--borde); font-weight:600; }
+  #vozSi { background:var(--degradado) !important; color:#fff; border:0 !important; }
   .btn-buscar { background:var(--degradado); color:#fff; text-shadow:0 1px 2px #0006; font-weight:600; padding:0 20px; border-radius:999px; }
 
   .cuerpo { display:grid; grid-template-columns:minmax(340px, 1fr) 1.4fr; min-height:0; }
@@ -242,6 +257,8 @@
   html.movil .menu > button, html.movil #menuDesc button { min-height:44px; }
   html.movil #toast { z-index:80; bottom:120px; }
   html.movil #intro { z-index:90; }
+  html.movil #bVoz { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; background:none; border:0; color:var(--suave); }
+  html.movil input[type=search] { padding-right:52px; }
   html.movil #barraAct.visible { flex:none; flex-wrap:wrap; text-align:center; padding:10px 14px; font-size:14px; }
   html.movil #barraAct button { min-height:40px; padding:0 20px; }
   html.movil #barraAct button:disabled { opacity:.5; }
@@ -312,11 +329,20 @@
   <div class="texto"><img src="/marca/intro-texto.png" alt="MUSICAFV" style="width:100%;display:block"><div class="brillo"></div></div>
   <div class="ondas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
+<div id="panelVoz" role="dialog" aria-modal="true" aria-labelledby="vozTexto">
+  <div class="caja">
+    <div class="onda"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+    <p id="vozTexto">Te escucho…</p>
+    <small id="vozAyuda">Di el nombre de la canción, el artista o un pedazo de la letra</small>
+    <div class="botones"><button id="vozSi" hidden>Descargar</button><button id="vozNo">Cancelar</button></div>
+  </div>
+</div>
 <div id="barraAct"><span id="textoAct">✨ Hay una versión nueva lista</span><button id="bReiniciar">Reiniciar y actualizar</button></div>
 <header>
   <div class="logo" id="logo" title="MusicaFV"><img src="/marca/simbolo.png" alt=""><span>MUSICAFV</span></div>
   <form id="formBuscar">
     <input id="q" type="search" placeholder="Busca una canción, artista o pega un enlace de YouTube" autocomplete="off">
+    <button type="button" id="bVoz" title="Buscar por voz" aria-label="Buscar por voz"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="btn-buscar">Buscar</button>
   </form>
   <span class="version" id="version"></span>
@@ -1204,6 +1230,79 @@ if (APP_ANDROID && window.MusicaFVApp.buscarActualizacion) {
   MusicaFVApp.buscarActualizacion();
   setInterval(() => MusicaFVApp.buscarActualizacion(), 6 * 60 * 60 * 1000);   // y cada 6 horas si sigue abierta
 }
+
+/* ---------- Búsqueda por voz ---------- */
+const voz = { pidio: 0 };
+function panelVoz(modo, texto, ayuda) {
+  const p = $('#panelVoz');
+  p.classList.add('abierto'); p.classList.toggle('escuchando', modo === 'escuchando');
+  $('#vozTexto').textContent = texto;
+  $('#vozAyuda').textContent = ayuda || '';
+  $('#vozSi').hidden = !(modo === 'preguntar' || modo === 'reintentar');
+  $('#vozSi').textContent = modo === 'preguntar' ? 'Descargar' : 'Otra vez';
+  $('#vozNo').textContent = modo === 'preguntar' || modo === 'reintentar' ? 'Cerrar' : 'Cancelar';
+  p.dataset.modo = modo;
+}
+function cerrarVoz() { $('#panelVoz').classList.remove('abierto'); voz.pidio++; fetch('/api/voz/parar', { method: 'POST' }).catch(() => {}); }
+function buscarTexto(t) {
+  if (!t) return;
+  $('#q').value = t;
+  $('#formBuscar').requestSubmit();
+}
+window.alVoz = (t) => {          // respuesta del dictado de Android
+  if (t === null) toast('No se pudo abrir el dictado por voz');
+  else buscarTexto(t);
+};
+async function escucharPC() {
+  const yo = ++voz.pidio;
+  panelVoz('escuchando', 'Te escucho…', 'Di el nombre de la canción, el artista o un pedazo de la letra');
+  try {
+    const r = await fetch('/api/voz/escuchar', { method: 'POST' });
+    const d = await r.json();
+    if (yo !== voz.pidio) return;                // lo cancelaron
+    if (d.texto) { $('#panelVoz').classList.remove('abierto'); buscarTexto(d.texto); }
+    else if (r.status === 409) prepararVoz();
+    else panelVoz('reintentar', d.error ? 'Micrófono no disponible' : 'No te escuché', d.error || 'Habla un poco más cerca del micrófono.');
+  } catch { if (yo === voz.pidio) panelVoz('reintentar', 'No se pudo escuchar', 'Intenta otra vez.'); }
+}
+async function prepararVoz(empezar = false) {
+  if (!empezar) {
+    panelVoz('preguntar', 'Buscar por voz', 'La primera vez hay que descargar el reconocedor de voz (unos 150 MB, solo una vez). Después funciona sin internet y tu voz no sale de tu PC.');
+    return;
+  }
+  const yo = ++voz.pidio;
+  panelVoz('preparando', 'Preparando…', 'Esto pasa solo la primera vez.');
+  await fetch('/api/voz/preparar', { method: 'POST' });
+  while (yo === voz.pidio) {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    const e = await (await fetch('/api/voz')).json();
+    if (yo !== voz.pidio) return;
+    if (e.error) { panelVoz('reintentar', 'No se pudo preparar', 'Revisa tu internet e intenta otra vez.'); voz.fallo = true; return; }
+    if (e.listo && !e.preparando) { escucharPC(); return; }
+    $('#vozAyuda').textContent = e.mensaje || 'Preparando…';
+  }
+}
+$('#bVoz').onclick = async () => {
+  if (APP_ANDROID) {
+    if (!(window.MusicaFVApp.escucharVoz && MusicaFVApp.escucharVoz()))
+      toast('Tu celular no tiene dictado por voz. Instala o activa «Google» o «Dictado por voz de Google».');
+    return;
+  }
+  try {
+    const e = await (await fetch('/api/voz')).json();
+    if (!e.disponible) { toast('La búsqueda por voz no está disponible aquí'); return; }
+    if (e.preparando) prepararVoz(true);
+    else if (e.listo) escucharPC();
+    else prepararVoz();
+  } catch { toast('No se pudo iniciar la búsqueda por voz'); }
+};
+$('#vozSi').onclick = () => {
+  if ($('#panelVoz').dataset.modo === 'preguntar' || voz.fallo) { voz.fallo = false; prepararVoz(true); }
+  else escucharPC();
+};
+$('#vozNo').onclick = cerrarVoz;
+$('#panelVoz').addEventListener('click', (e) => { if (e.target.id === 'panelVoz') cerrarVoz(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#panelVoz').classList.contains('abierto')) cerrarVoz(); });
 
 /* ---------- Bienvenida animada ---------- */
 function mostrarIntro() {

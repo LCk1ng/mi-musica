@@ -33,6 +33,7 @@ Name: "escritorio"; Description: "Crear un acceso directo en el escritorio"
 Source: "{#Raiz}\app.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Raiz}\server.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Raiz}\actualizador.py"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Raiz}\voz.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Raiz}\actualizar.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Raiz}\version.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Raiz}\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion

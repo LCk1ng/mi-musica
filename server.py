@@ -850,6 +850,55 @@ def letra(vid):
     return jsonify(datos)
 
 
+# ---------- Busqueda por voz (PC; en el celular la hace Android) ----------
+def _voz():
+    if ANDROID:
+        return None
+    try:
+        import voz
+    except Exception:
+        return None
+    voz.configurar(CACHE)
+    return voz
+
+
+@app.route("/api/voz")
+def voz_estado():
+    v = _voz()
+    return jsonify(v.info() if v else {"disponible": False})
+
+
+@app.route("/api/voz/preparar", methods=["POST"])
+def voz_preparar():
+    v = _voz()
+    if not v:
+        return jsonify({"disponible": False}), 501
+    v.preparar()
+    return jsonify(v.info())
+
+
+@app.route("/api/voz/escuchar", methods=["POST"])
+def voz_escuchar():
+    v = _voz()
+    if not v:
+        return jsonify({"error": "no disponible"}), 501
+    try:
+        return jsonify({"texto": v.escuchar()})
+    except Exception as ex:
+        msg = str(ex)
+        if "falta preparar" in msg:
+            return jsonify({"error": "falta preparar"}), 409
+        return jsonify({"error": "No se pudo usar el micrófono. Revisa que esté conectado y permitido."}), 500
+
+
+@app.route("/api/voz/parar", methods=["POST"])
+def voz_parar():
+    v = _voz()
+    if v:
+        v.parar()
+    return jsonify({"ok": True})
+
+
 def ip_local():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:

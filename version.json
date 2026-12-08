@@ -1,4 +1,4 @@
 {
-  "version": "1.7.1",
-  "notas": "La app del celular ahora avisa cuando hay una versión nueva y se actualiza con un toque."
+  "version": "1.7.2",
+  "notas": "Nuevo: búsqueda por voz. Toca el micrófono y di el nombre de la canción, el artista o un pedazo de la letra."
 }

@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.speech.RecognizerIntent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -26,6 +27,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import java.net.InetSocketAddress
 import java.net.Socket
+import org.json.JSONObject
 
 class MainActivity : Activity() {
 
@@ -89,6 +91,16 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         actualizador.alVolver()   // por si volvio de dar el permiso de instalar la actualizacion
+    }
+
+    /** Resultado del dictado por voz de Android: se lo pasa a la pantalla. */
+    @Deprecated("Activity simple: sigue funcionando en todas las versiones")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PEDIDO_VOZ) return
+        val texto = if (resultCode == RESULT_OK)
+            data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty() else ""
+        web.evaluateJavascript("window.alVoz && window.alVoz(${JSONObject.quote(texto)})", null)
     }
 
     private fun pedirPermisos() {
@@ -166,6 +178,22 @@ class MainActivity : Activity() {
         /** Descarga la version nueva y abre el instalador de Android (avance con window.alProgresoApk). */
         @JavascriptInterface fun instalarActualizacion(url: String) = actualizador.instalar(url)
 
+        /** Abre el dictado por voz de Android (no necesita permiso de microfono: lo maneja Android). */
+        @JavascriptInterface fun escucharVoz(): Boolean {
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Di el nombre de la canción, el artista o un pedazo de la letra")
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            if (i.resolveActivity(packageManager) == null) return false   // celular sin dictado por voz
+            runOnUiThread {
+                @Suppress("DEPRECATION")
+                if (runCatching { startActivityForResult(i, PEDIDO_VOZ) }.isFailure) {
+                    web.evaluateJavascript("window.alVoz && window.alVoz(null)", null)
+                }
+            }
+            return true
+        }
+
         /** Abre el ajuste propio de cada marca para dejar que la app siga activa (inicio automatico). */
         @JavascriptInterface fun abrirAjusteMarca(): Boolean {
             for ((pkg, clase) in AJUSTES_MARCA) {
@@ -181,6 +209,7 @@ class MainActivity : Activity() {
 
     companion object {
         private val FONDO = Color.parseColor("#131318")
+        private const val PEDIDO_VOZ = 7
 
         /** Pantallas de "inicio automatico / segundo plano" de cada marca (se prueba una por una). */
         private val AJUSTES_MARCA = listOf(

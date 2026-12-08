@@ -13,6 +13,13 @@
     <!-- Para instalar las actualizaciones de la app (Android pregunta antes de instalar) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Android 11+: para saber si el celular tiene dictado por voz -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:label="MusicaFV"
         android:icon="@mipmap/ic_launcher"
