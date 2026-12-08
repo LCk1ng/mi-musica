@@ -1,4 +1,4 @@
 {
-  "version": "1.5.0",
-  "notas": "Mucho más rápido: las canciones empiezan a sonar en 1 segundo o al instante."
+  "version": "1.6.0",
+  "notas": "Ahora tambien para Mac y Linux, con instalador para Windows. Motor de YouTube mas confiable (Deno)."
 }

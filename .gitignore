@@ -4,3 +4,5 @@ datos/
 __pycache__/
 *.nuevo
 logos/
+dist/
+instaladores/windows/uv.exe

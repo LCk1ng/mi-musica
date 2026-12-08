@@ -1,6 +1,8 @@
 yt-dlp
 yt-dlp-ejs
+deno
 flask
 waitress
 pywebview
+pywebview[qt]; sys_platform == "linux"
 imageio-ffmpeg

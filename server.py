@@ -7,6 +7,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 import unicodedata
@@ -20,10 +21,23 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 
+def _motores_js():
+    """yt-dlp necesita un motor de JavaScript: Deno (viene con el programa) y, si hay, Node."""
+    import shutil
+
+    motores = {}
+    bin_dir = Path(sys.executable).parent
+    deno = shutil.which("deno", path=str(bin_dir)) or shutil.which("deno")
+    if deno:
+        motores["deno"] = {"path": deno}
+    motores["node"] = {"path": None}
+    return motores
+
+
 BASE_OPTS = {
     "quiet": True,
     "no_warnings": True,
-    "js_runtimes": {"node": {"path": None}},
+    "js_runtimes": _motores_js(),
 }
 
 CACHE = Path(__file__).parent / "cache"
@@ -339,7 +353,7 @@ def _preparar_una(c):
 # ------------------------------------------------------------------
 CARPETAS = {
     "audio": Path.home() / "Music" / "MusicaFV",
-    "video": Path.home() / "Videos" / "MusicaFV",
+    "video": Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "MusicaFV",
 }
 BIBLIOTECA = Path(__file__).parent / "datos" / "biblioteca.json"
 _bib_lock = threading.Lock()
@@ -474,7 +488,10 @@ def abrir_carpeta():
     tipo = (request.get_json(silent=True) or {}).get("tipo", "audio")
     carpeta = CARPETAS.get(tipo, CARPETAS["audio"])
     carpeta.mkdir(parents=True, exist_ok=True)
-    os.startfile(carpeta)
+    if os.name == "nt":
+        os.startfile(carpeta)
+    else:  # Mac: open / Linux: xdg-open
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(carpeta)])
     return jsonify({"ok": True})
 
 
