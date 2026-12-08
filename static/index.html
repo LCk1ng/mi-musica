@@ -42,6 +42,26 @@
   .acc { width:34px; height:34px; border-radius:50%; font-size:16px; color:var(--suave); flex:none; }
   .acc:hover { color:var(--texto); background:#2c2c2c; }
   .acc.fav { color:var(--acento); }
+  .acc.bajado { color:#22d3ee; }
+  .acc.bajando { animation:latido 1s ease-in-out infinite; }
+  @keyframes latido { 50% { opacity:.35; } }
+  .etiqueta { font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; margin-right:6px; vertical-align:1px; }
+  .etiqueta.audio { background:#8b5cf633; color:#c4b5fd; } .etiqueta.video { background:#ec489933; color:#f9a8d4; }
+  .herr { display:flex; gap:6px; align-items:center; padding:2px 8px 10px; flex-wrap:wrap; }
+  .chip { padding:5px 12px; border-radius:999px; background:var(--panel); color:var(--suave); font-size:12px; }
+  .chip.activo { background:var(--degradado); color:#fff; }
+  .chip.carpeta { margin-left:auto; }
+  #menuDesc { position:fixed; z-index:40; display:none; flex-direction:column; min-width:200px; padding:6px;
+    background:#23232d; border:1px solid var(--borde); border-radius:10px; box-shadow:0 12px 30px #000a; }
+  #menuDesc.abierto { display:flex; }
+  #menuDesc .cab { font-size:11px; color:var(--suave); padding:6px 10px 4px; }
+  #menuDesc button { text-align:left; padding:9px 10px; border-radius:6px; font-size:14px; }
+  #menuDesc button:hover { background:#2f2f3b; }
+  #menuDesc button:disabled { opacity:.45; cursor:default; background:none; }
+  #toast { position:fixed; left:50%; bottom:96px; transform:translate(-50%, 20px); opacity:0; pointer-events:none; z-index:45;
+    background:#23232d; border:1px solid var(--borde); padding:10px 18px; border-radius:999px; font-size:14px;
+    box-shadow:0 10px 30px #000a; transition:opacity .2s, transform .2s; max-width:80vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #toast.ver { opacity:1; transform:translate(-50%, 0); }
   .vacio { color:var(--suave); text-align:center; padding:40px 20px; line-height:1.6; }
 
   .escenario { position:relative; background:#000; display:flex; align-items:center; justify-content:center; min-height:0; }
@@ -139,6 +159,7 @@
       <button data-tab="resultados" class="activo">Resultados</button>
       <button data-tab="cola">Cola</button>
       <button data-tab="favoritos">Favoritos</button>
+      <button data-tab="descargas">⬇ Descargas</button>
     </nav>
     <div id="lista"><div class="vacio">Busca algo arriba para empezar.<br>Sin anuncios. 🎧</div></div>
   </section>
@@ -167,11 +188,17 @@
     <div class="barra"><span id="tActual">0:00</span><input id="progreso" type="range" min="0" max="0" step="1" value="0"><span id="tTotal">0:00</span></div>
   </div>
   <div class="der">
+    <button class="modo" id="bDescargar" title="Descargar lo que suena">⬇ Descargar</button>
     <button class="modo on" id="bModo" title="Ver video o solo escuchar">🎬 Video</button>
     <span>🔊</span><input id="volumen" type="range" min="0" max="1" step="0.01" value="1">
   </div>
 </footer>
 <audio id="audio" preload="auto"></audio>
+<div id="menuDesc"><div class="cab" id="menuCab">Descargar</div>
+  <button data-tipo="audio">🎵 Canción (MP3)</button>
+  <button data-tipo="video">🎬 Video (MP4)</button>
+</div>
+<div id="toast"></div>
 
 <script>
 const $ = (s) => document.querySelector(s);
@@ -183,6 +210,9 @@ const estado = {
   cola: JSON.parse(localStorage.getItem('cola') || '[]'),
   pos: Number(localStorage.getItem('pos') ?? -1),
   favoritos: JSON.parse(localStorage.getItem('favoritos') || '[]'),
+  descargas: [],          // lo que ya está en tu PC
+  trabajos: {},           // descargas en curso
+  filtroDesc: 'todo',
   conVideo: localStorage.getItem('conVideo') !== 'no',
   mezclar: false,
   repetir: false,
@@ -203,18 +233,25 @@ const esFav = (id) => estado.favoritos.some((c) => c.id === id);
 const actual = () => estado.cola[estado.pos];
 
 /* ---------- Lista ---------- */
+function itemsVisibles() {
+  if (estado.tab !== 'descargas') return estado[estado.tab];
+  return estado.descargas.filter((d) => estado.filtroDesc === 'todo' || d.tipo === estado.filtroDesc);
+}
 function pintar() {
   const lista = $('#lista');
-  const items = estado[estado.tab];
+  const items = itemsVisibles();
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.tab === estado.tab));
   if (!items.length) {
     const msg = { resultados: 'Busca algo arriba para empezar.<br>Sin anuncios. 🎧',
       cola: 'La cola está vacía.<br>Toca ➕ en una canción para agregarla.',
-      favoritos: 'Aún no tienes favoritos.<br>Toca ♡ en una canción para guardarla.' };
-    lista.innerHTML = `<div class="vacio">${msg[estado.tab]}</div>`;
+      favoritos: 'Aún no tienes favoritos.<br>Toca ♡ en una canción para guardarla.',
+      descargas: 'Aún no descargaste nada.<br>Toca ⬇ en una canción que te guste.' };
+    lista.innerHTML = (estado.tab === 'descargas' ? '' : '') + `<div class="vacio">${msg[estado.tab]}</div>`;
+    if (estado.tab === 'descargas') lista.prepend(herramientasDescargas());
     return;
   }
   lista.innerHTML = '';
+  if (estado.tab === 'descargas') lista.append(herramientasDescargas());
   items.forEach((c, i) => {
     const fila = document.createElement('div');
     fila.className = 'fila' + (actual() && actual().id === c.id ? ' sonando' : '');
@@ -223,11 +260,22 @@ function pintar() {
     fila.querySelector('.titulo').textContent = c.titulo;
     fila.querySelector('.titulo').title = c.titulo;
     fila.querySelector('.sub').textContent = [c.canal, c.duracion ? tiempo(c.duracion) : ''].filter(Boolean).join(' · ');
+    if (estado.tab === 'descargas') {
+      const et = document.createElement('span');
+      et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? 'MP3' : 'MP4';
+      fila.querySelector('.sub').prepend(et);
+    }
     fila.querySelector('.info').onclick = () => tocarDesdeLista(i);
     fila.querySelector('img').onclick = () => tocarDesdeLista(i);
     const fav = boton(esFav(c.id) ? '♥' : '♡', 'Favorito', () => alternarFav(c));
     if (esFav(c.id)) fav.classList.add('fav');
     fila.append(fav);
+    if (estado.tab === 'descargas') {
+      fila.append(boton('🗑', 'Borrar de tu PC', () => borrarDescarga(c)));
+      lista.append(fila);
+      return;
+    }
+    fila.append(botonDescarga(c));
     if (estado.tab === 'cola') fila.append(boton('✕', 'Quitar de la cola', () => quitarDeCola(i)));
     else fila.append(boton('➕', 'Agregar a la cola', () => { estado.cola.push(c); guardar(); aviso('Agregada a la cola'); }));
     lista.append(fila);
@@ -245,7 +293,7 @@ function aviso(t) {
 }
 function tocarDesdeLista(i) {
   if (estado.tab === 'cola') { reproducir(i); return; }
-  estado.cola = [...estado[estado.tab]];   // esa lista pasa a ser la cola
+  estado.cola = itemsVisibles().map(({ id, titulo, canal, duracion, miniatura }) => ({ id, titulo, canal, duracion, miniatura }));
   reproducir(i);
 }
 function quitarDeCola(i) {
@@ -258,6 +306,111 @@ function alternarFav(c) {
   if (esFav(c.id)) estado.favoritos = estado.favoritos.filter((f) => f.id !== c.id);
   else estado.favoritos.unshift(c);
   guardar(); pintar();
+}
+
+/* ---------- Descargas ---------- */
+const bajado = (id, tipo) => estado.descargas.some((d) => d.id === id && (!tipo || d.tipo === tipo));
+const bajando = (id) => Object.entries(estado.trabajos).some(([k, v]) => k.startsWith(id + ':') && v.estado === 'bajando');
+let menuPara = null;
+
+function botonDescarga(c) {
+  const ambos = bajado(c.id, 'audio') && bajado(c.id, 'video');
+  const b = boton(bajando(c.id) ? '⏳' : bajado(c.id) ? '✓' : '⬇',
+    bajando(c.id) ? 'Descargando…' : bajado(c.id) ? 'Ya descargada (clic para bajar el otro formato)' : 'Descargar', () => {});
+  if (bajado(c.id)) b.classList.add('bajado');
+  if (bajando(c.id)) b.classList.add('bajando');
+  b.onclick = (e) => { e.stopPropagation(); if (!ambos) abrirMenu(c, b); else toast('✓ Ya tienes la canción y el video'); };
+  return b;
+}
+function abrirMenu(c, ancla) {
+  const m = $('#menuDesc');
+  menuPara = c;
+  $('#menuCab').textContent = 'Descargar: ' + (c.titulo.length > 34 ? c.titulo.slice(0, 34) + '…' : c.titulo);
+  m.querySelectorAll('button').forEach((b) => {
+    const ya = bajado(c.id, b.dataset.tipo);
+    b.disabled = ya;
+    b.textContent = (b.dataset.tipo === 'audio' ? '🎵 Canción (MP3)' : '🎬 Video (MP4)') + (ya ? '  ✓' : '');
+  });
+  m.classList.add('abierto');
+  const r = ancla.getBoundingClientRect();
+  const alto = m.offsetHeight, ancho = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.right - ancho, innerWidth - ancho - 8)) + 'px';
+  m.style.top = (r.bottom + alto + 8 > innerHeight ? r.top - alto - 6 : r.bottom + 6) + 'px';
+}
+function cerrarMenu() { $('#menuDesc').classList.remove('abierto'); menuPara = null; }
+document.addEventListener('click', (e) => { if (!e.target.closest('#menuDesc')) cerrarMenu(); });
+$('#menuDesc').querySelectorAll('button').forEach((b) => b.onclick = () => {
+  const c = menuPara; cerrarMenu();
+  if (c) pedirDescarga(c, b.dataset.tipo);
+});
+
+async function pedirDescarga(c, tipo) {
+  const { id, titulo, canal, duracion, miniatura } = c;
+  try {
+    const r = await fetch('/api/descargar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cancion: { id, titulo, canal, duracion, miniatura }, tipo }) });
+    const d = await r.json();
+    if (d.ya) { toast('✓ Ya estaba descargada'); return; }
+    estado.trabajos[`${id}:${tipo}`] = { estado: 'bajando', titulo, tipo };
+    toast(`⬇ Descargando ${tipo === 'audio' ? 'canción' : 'video'}…`);
+    pintar(); refrescarDescargas();
+  } catch { toast('No se pudo descargar'); }
+}
+let vigilando = null;
+async function refrescarDescargas() {
+  clearTimeout(vigilando);
+  try {
+    const r = await (await fetch('/api/descargas')).json();
+    for (const [k, v] of Object.entries(r.trabajos)) {
+      const antes = estado.trabajos[k];
+      if (antes && antes.estado === 'bajando' && v.estado !== 'bajando') {
+        toast(v.estado === 'listo' ? `✓ Descargado: ${v.titulo}` : `✗ No se pudo descargar: ${v.titulo}`);
+      }
+    }
+    estado.descargas = r.items; estado.trabajos = r.trabajos;
+    $('#ndesc') && ($('#ndesc').textContent = r.items.length);
+    pintar(); pintarBotonDescargar();
+    if (Object.values(r.trabajos).some((v) => v.estado === 'bajando')) vigilando = setTimeout(refrescarDescargas, 1500);
+  } catch {}
+}
+async function borrarDescarga(c) {
+  await fetch('/api/descargas/borrar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, tipo: c.tipo }) });
+  toast('🗑 Borrado de tu PC');
+  refrescarDescargas();
+}
+function herramientasDescargas() {
+  const h = document.createElement('div');
+  h.className = 'herr';
+  for (const [f, txt] of [['todo', 'Todo'], ['audio', '🎵 Canciones'], ['video', '🎬 Videos']]) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (estado.filtroDesc === f ? ' activo' : ''); b.textContent = txt;
+    b.onclick = () => { estado.filtroDesc = f; pintar(); };
+    h.append(b);
+  }
+  const abrir = document.createElement('button');
+  abrir.className = 'chip carpeta'; abrir.textContent = '📁 Abrir carpeta';
+  abrir.title = 'Música\\MusicaFV y Videos\\MusicaFV';
+  abrir.onclick = () => fetch('/api/abrir-carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tipo: estado.filtroDesc === 'video' ? 'video' : 'audio' }) });
+  h.append(abrir);
+  return h;
+}
+function pintarBotonDescargar() {
+  const c = actual(), b = $('#bDescargar');
+  if (!c) { b.textContent = '⬇ Descargar'; return; }
+  b.textContent = bajando(c.id) ? '⏳ Descargando…' : bajado(c.id) ? '✓ Descargada' : '⬇ Descargar';
+}
+$('#bDescargar').onclick = (e) => {
+  e.stopPropagation();
+  const c = actual();
+  if (!c) { toast('Primero pon una canción'); return; }
+  if (bajado(c.id, 'audio') && bajado(c.id, 'video')) { toast('✓ Ya tienes la canción y el video'); return; }
+  abrirMenu(c, $('#bDescargar'));
+};
+let toastT;
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('ver');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('ver'), 2600);
 }
 
 /* ---------- Reproducción (audio rápido + video cuando esté listo) ---------- */
@@ -332,6 +485,7 @@ function reproducir(i, auto = true) {
   }
   mostrarEscenario();
   pintar();
+  pintarBotonDescargar();
 }
 function siguiente() {
   if (!estado.cola.length) return;
@@ -395,7 +549,7 @@ $('#bSig').onclick = siguiente;
 $('#bAnt').onclick = anterior;
 $('#bMezclar').onclick = () => { estado.mezclar = !estado.mezclar; $('#bMezclar').classList.toggle('on', estado.mezclar); };
 $('#bRepetir').onclick = () => { estado.repetir = !estado.repetir; $('#bRepetir').classList.toggle('on', estado.repetir); };
-document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { estado.tab = b.dataset.tab; pintar(); });
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { estado.tab = b.dataset.tab; pintar(); if (estado.tab === 'descargas') refrescarDescargas(); });
 
 function pintarModo() {
   $('#bModo').classList.toggle('on', estado.conVideo);
@@ -493,6 +647,7 @@ $('#logo').onclick = mostrarIntro;
 mostrarIntro();
 
 pintarModo();
+refrescarDescargas();
 if (actual()) reproducir(estado.pos, false);
 mostrarEscenario();
 pintar();

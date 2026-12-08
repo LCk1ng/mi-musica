@@ -1,8 +1,14 @@
 """MusicaFV - reproductor personal de YouTube sin anuncios.
 Lo usa app.py (programa de escritorio); tambien se puede correr solo con python server.py.
 """
+import json
+import os
+import re
 import socket
+import subprocess
 import threading
+import time
+import urllib.request
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -77,7 +83,7 @@ TIPOS = {
         (".mp4",),
     ),
 }
-MIMES = {".m4a": "audio/mp4", ".webm": "audio/webm", ".mp4": "video/mp4"}
+MIMES = {".m4a": "audio/mp4", ".webm": "audio/webm", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
 
 
 def _buscar_en_cache(vid, tipo):
@@ -123,6 +129,10 @@ def _descargar(vid, tipo):
 def _servir(vid, tipo):
     if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
         abort(404)
+    # Si ya esta descargada, suena desde tu carpeta (funciona sin internet)
+    local = _archivo_descargado(vid, tipo)
+    if local:
+        return send_file(local, mimetype=MIMES[local.suffix], conditional=True, max_age=86400)
     try:
         f = _descargar(vid, tipo)
     except Exception:
@@ -140,6 +150,142 @@ def audio(vid):
 @app.get("/api/video/<vid>")
 def video(vid):
     return _servir(vid, "video")
+
+
+# ------------------------------------------------------------------
+# Descargas: guardar en la PC lo que te gusta (MP3 o video MP4)
+# ------------------------------------------------------------------
+CARPETAS = {
+    "audio": Path.home() / "Music" / "MusicaFV",
+    "video": Path.home() / "Videos" / "MusicaFV",
+}
+BIBLIOTECA = Path(__file__).parent / "datos" / "biblioteca.json"
+_bib_lock = threading.Lock()
+_trabajos = {}  # "id:tipo" -> {"estado": "bajando" | "listo" | "error", "titulo": ...}
+
+
+def _leer_biblioteca():
+    try:
+        return json.loads(BIBLIOTECA.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def _guardar_biblioteca(items):
+    BIBLIOTECA.parent.mkdir(parents=True, exist_ok=True)
+    tmp = BIBLIOTECA.with_suffix(".tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(BIBLIOTECA)
+
+
+def _archivo_descargado(vid, tipo):
+    for item in _leer_biblioteca():
+        if item["id"] == vid and item["tipo"] == tipo:
+            f = Path(item["archivo"])
+            return f if f.exists() else None
+    return None
+
+
+def _nombre_seguro(texto):
+    limpio = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", texto).strip(" .")
+    return (limpio or "cancion")[:120]
+
+
+def _ffmpeg(*args):
+    subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", *args],
+        check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        timeout=900,
+    )
+
+
+def _hacer_descarga(c, tipo):
+    clave = f"{c['id']}:{tipo}"
+    try:
+        origen = _descargar(c["id"], tipo)
+        if not origen:
+            raise RuntimeError("no se pudo bajar")
+        carpeta = CARPETAS[tipo]
+        carpeta.mkdir(parents=True, exist_ok=True)
+        ext = ".mp3" if tipo == "audio" else ".mp4"
+        destino = carpeta / f"{_nombre_seguro(c['titulo'])}{ext}"
+        if destino.exists():
+            destino = carpeta / f"{_nombre_seguro(c['titulo'])} ({c['id']}){ext}"
+        meta = ["-metadata", f"title={c['titulo']}", "-metadata", f"artist={c.get('canal', '')}",
+                "-metadata", "comment=Descargado con MusicaFV"]
+        if tipo == "audio":
+            portada = CACHE / f"{c['id']}.portada.jpg"
+            try:
+                req = urllib.request.Request(f"https://i.ytimg.com/vi/{c['id']}/hqdefault.jpg",
+                                             headers={"User-Agent": "Mozilla/5.0"})
+                portada.write_bytes(urllib.request.urlopen(req, timeout=15).read())
+                con_portada = ["-i", str(portada), "-map", "0:a", "-map", "1:v", "-c:v", "mjpeg",
+                               "-disposition:v", "attached_pic", "-metadata:s:v", "title=Album cover",
+                               "-metadata:s:v", "comment=Cover (front)"]
+            except Exception:
+                con_portada = ["-map", "0:a"]
+            _ffmpeg("-i", str(origen), *con_portada, "-c:a", "libmp3lame", "-b:a", "256k",
+                    "-id3v2_version", "3", *meta, str(destino))
+            portada.unlink(missing_ok=True)
+        else:
+            _ffmpeg("-i", str(origen), "-map", "0", "-c", "copy", *meta, str(destino))
+        with _bib_lock:
+            items = [i for i in _leer_biblioteca() if not (i["id"] == c["id"] and i["tipo"] == tipo)]
+            items.insert(0, {
+                "id": c["id"], "tipo": tipo, "titulo": c["titulo"], "canal": c.get("canal", ""),
+                "duracion": c.get("duracion", 0), "miniatura": c.get("miniatura", ""),
+                "archivo": str(destino), "fecha": time.strftime("%Y-%m-%d %H:%M"),
+            })
+            _guardar_biblioteca(items)
+        _trabajos[clave] = {"estado": "listo", "titulo": c["titulo"], "tipo": tipo}
+    except Exception:
+        _trabajos[clave] = {"estado": "error", "titulo": c.get("titulo", ""), "tipo": tipo}
+
+
+@app.post("/api/descargar")
+def descargar():
+    datos = request.get_json(silent=True) or {}
+    c, tipo = datos.get("cancion") or {}, datos.get("tipo")
+    vid = c.get("id", "")
+    if tipo not in CARPETAS or len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
+        abort(400)
+    clave = f"{vid}:{tipo}"
+    if _trabajos.get(clave, {}).get("estado") == "bajando":
+        return jsonify({"ok": True})
+    if _archivo_descargado(vid, tipo):
+        return jsonify({"ok": True, "ya": True})
+    _trabajos[clave] = {"estado": "bajando", "titulo": c.get("titulo", ""), "tipo": tipo}
+    threading.Thread(target=_hacer_descarga, args=(c, tipo), daemon=True).start()
+    return jsonify({"ok": True})
+
+
+@app.get("/api/descargas")
+def descargas():
+    items = [i for i in _leer_biblioteca() if Path(i["archivo"]).exists()]
+    return jsonify({"items": items, "trabajos": _trabajos})
+
+
+@app.post("/api/descargas/borrar")
+def borrar_descarga():
+    datos = request.get_json(silent=True) or {}
+    with _bib_lock:
+        items = _leer_biblioteca()
+        for i in items:
+            if i["id"] == datos.get("id") and i["tipo"] == datos.get("tipo"):
+                Path(i["archivo"]).unlink(missing_ok=True)
+        _guardar_biblioteca([i for i in items if not (i["id"] == datos.get("id") and i["tipo"] == datos.get("tipo"))])
+    _trabajos.pop(f"{datos.get('id')}:{datos.get('tipo')}", None)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/abrir-carpeta")
+def abrir_carpeta():
+    tipo = (request.get_json(silent=True) or {}).get("tipo", "audio")
+    carpeta = CARPETAS.get(tipo, CARPETAS["audio"])
+    carpeta.mkdir(parents=True, exist_ok=True)
+    os.startfile(carpeta)
+    return jsonify({"ok": True})
 
 
 def ip_local():
