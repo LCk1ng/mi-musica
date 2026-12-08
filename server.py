@@ -8,6 +8,7 @@ import socket
 import subprocess
 import threading
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -286,6 +287,81 @@ def abrir_carpeta():
     carpeta.mkdir(parents=True, exist_ok=True)
     os.startfile(carpeta)
     return jsonify({"ok": True})
+
+
+# ------------------------------------------------------------------
+# Letras sincronizadas (LRCLIB, gratis y abierto: https://lrclib.net)
+# ------------------------------------------------------------------
+LETRAS = Path(__file__).parent / "datos" / "letras"
+_RUIDO = re.compile(
+    r"\b(official|oficial|music|video|videoclip|lyrics?|letra|audio|visuali[sz]er|hd|hq|4k|remaster(ed)?|"
+    r"en vivo|live|mv|clip)\b",
+    re.I,
+)
+
+
+def _separar_titulo(titulo, canal):
+    t = re.sub(r"\(.*?\)|\[.*?\]|【.*?】|\{.*?\}", " ", titulo)
+    t = re.sub(r"\s(ft\.?|feat\.?|featuring)\s.*$", " ", t, flags=re.I)
+    partes = [p.strip() for p in re.split(r"\s[-–—|]\s", t) if p.strip()]
+    if len(partes) >= 2:
+        artista, cancion = partes[0], partes[1]
+    else:
+        artista = re.sub(r"\s*-\s*Topic$|VEVO$|\s*Official$", "", canal or "", flags=re.I).strip()
+        cancion = partes[0] if partes else t
+    cancion = re.sub(r"\s+", " ", _RUIDO.sub(" ", cancion)).strip(" -|\"'")
+    artista = re.split(r"\s(x|&|,|y)\s", artista, maxsplit=1)[0].strip()
+    return artista, cancion
+
+
+def _lrclib(params):
+    url = "https://lrclib.net/api/search?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "MusicaFV/1.3"})
+    return json.loads(urllib.request.urlopen(req, timeout=12).read())
+
+
+def _elegir_letra(resultados, duracion):
+    def puntaje(r):
+        d = abs((r.get("duration") or 0) - duracion) if duracion else 0
+        return (0 if r.get("syncedLyrics") else 1, d if d <= 15 else 100 + d)
+
+    buenos = [r for r in resultados if r.get("syncedLyrics") or r.get("plainLyrics")]
+    return min(buenos, key=puntaje) if buenos else None
+
+
+@app.get("/api/letra/<vid>")
+def letra(vid):
+    if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
+        abort(404)
+    LETRAS.mkdir(parents=True, exist_ok=True)
+    guardada = LETRAS / f"{vid}.json"
+    if guardada.exists():
+        return send_file(guardada, mimetype="application/json")
+    titulo = request.args.get("titulo", "")
+    canal = request.args.get("canal", "")
+    duracion = float(request.args.get("duracion") or 0)
+    artista, cancion = _separar_titulo(titulo, canal)
+    elegida = None
+    try:
+        intentos = []
+        if artista and cancion:
+            intentos.append({"track_name": cancion, "artist_name": artista})
+        intentos.append({"q": f"{artista} {cancion}".strip()})
+        intentos.append({"q": cancion})
+        for params in intentos:
+            elegida = _elegir_letra(_lrclib(params), duracion)
+            if elegida:
+                break
+    except Exception:
+        return jsonify({"error": "sin conexion"})  # no se guarda: se reintenta luego
+    datos = {
+        "sincronizada": (elegida or {}).get("syncedLyrics") or "",
+        "simple": (elegida or {}).get("plainLyrics") or "",
+        "cancion": (elegida or {}).get("trackName") or cancion,
+        "artista": (elegida or {}).get("artistName") or artista,
+    }
+    guardada.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+    return jsonify(datos)
 
 
 def ip_local():
