@@ -343,6 +343,9 @@ function pintar() {
       fila.querySelector('.sub').prepend(et);
     }
     fila.querySelector('.info').onclick = () => tocarDesdeLista(i);
+    let espera;
+    fila.onmouseenter = () => { espera = setTimeout(() => prepararCanciones([c]), 350); };
+    fila.onmouseleave = () => clearTimeout(espera);
     fila.querySelector('img').onclick = () => tocarDesdeLista(i);
     const fav = boton(esFav(c.id) ? '♥' : '♡', 'Favorito', () => alternarFav(c));
     if (esFav(c.id)) fav.classList.add('fav');
@@ -864,11 +867,21 @@ function actualizarDuracion() {
   const d = activo.duration;
   if (d && isFinite(d)) { $('#progreso').max = Math.floor(d); $('#tTotal').textContent = tiempo(d); }
 }
+/* Preparar por adelantado: así al hacer clic suena al instante */
+const preparadas = new Set();
+function prepararCanciones(lista) {
+  const musica = !estado.conVideo;
+  const nuevas = lista.filter((c) => c && !preparadas.has(c.id + musica)).slice(0, 5);
+  if (!nuevas.length) return;
+  nuevas.forEach((c) => preparadas.add(c.id + musica));
+  fetch('/api/preparar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ canciones: nuevas.map(({ id, titulo, canal, duracion }) => ({ id, titulo, canal, duracion, musica })) }) }).catch(() => {});
+}
 function prepararSiguiente() {
   const sig = estado.cola[estado.pos + 1];
   if (!sig) return;
-  const url = estado.conVideo ? `/api/video/${sig.id}` : urlAudio(sig, true);
-  fetch(url, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
+  prepararCanciones([sig]);
+  if (estado.conVideo) fetch(`/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
 }
 
 // Eventos de ambos reproductores (solo cuenta el activo)
@@ -998,6 +1011,7 @@ $('#formBuscar').onsubmit = async (e) => {
     if (!r.ok) throw new Error(datos.error || 'error');
     estado.resultados = datos;
     pintar();
+    prepararCanciones(datos.slice(0, 3));
   } catch (err) {
     $('#lista').innerHTML = '<div class="vacio error">No se pudo buscar. Revisa tu internet.</div>';
   }

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import imageio_ffmpeg
 import yt_dlp
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 
@@ -30,8 +30,6 @@ CACHE = Path(__file__).parent / "cache"
 CACHE.mkdir(exist_ok=True)
 LIMITE_CACHE = 2 * 1024**3  # 2 GB de canciones guardadas como maximo
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
-_locks = {}
-_locks_lock = threading.Lock()
 
 
 def _limpiar(e):
@@ -107,47 +105,181 @@ def _limpiar_cache():
         f.unlink(missing_ok=True)
 
 
-def _descargar(vid, tipo):
-    with _locks_lock:
-        lock = _locks.setdefault((vid, tipo), threading.Lock())
-    with lock:  # si dos piden lo mismo, se baja una sola vez
+class _Trabajo:
+    """Una descarga en curso. Deja escuchar el audio MIENTRAS baja."""
+
+    def __init__(self):
+        self.empezo = threading.Event()   # ya hay un pedacito para empezar a sonar (o termino / fallo)
+        self.fin = threading.Event()
+        self.tmp = None                   # archivo que se esta escribiendo
+        self.total = 0                    # tamanio final exacto
+        self.archivo = None               # archivo terminado
+        self.error = None
+
+
+_en_curso = {}
+_en_curso_lock = threading.Lock()
+_previas = threading.Semaphore(3)  # maximo 3 canciones preparandose "por adelantado" a la vez
+
+
+def _bajar(vid, tipo, t):
+    formato, nombre, _ = TIPOS[tipo]
+
+    def avance(d):
+        if d.get("status") == "downloading" and tipo == "audio":
+            t.tmp = d.get("tmpfilename") or d.get("filename")
+            t.total = d.get("total_bytes") or 0   # solo si YouTube da el tamanio exacto
+            if t.total and (d.get("downloaded_bytes") or 0) >= 96 * 1024:
+                t.empezo.set()
+
+    opts = dict(
+        BASE_OPTS,
+        format=formato,
+        outtmpl=str(CACHE / nombre),
+        noprogress=True,
+        ffmpeg_location=FFMPEG,
+        merge_output_format="mp4",
+        progress_hooks=[avance],
+        # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
+        fixup="never" if tipo == "audio" else "detect_or_warn",
+    )
+    url = f"https://www.youtube.com/watch?v={vid}"
+    try:
+        try:
+            # Conexion "visionOS": YouTube no le pide esperar 5 s (la normal si). Mucho mas rapido.
+            rapida = dict(opts, extractor_args={"youtube": {"player_client": ["visionos"]}})
+            with yt_dlp.YoutubeDL(rapida) as y:
+                y.download([url])
+        except Exception:
+            if _buscar_en_cache(vid, tipo):
+                raise
+            with yt_dlp.YoutubeDL(opts) as y:  # respaldo: la conexion normal
+                y.download([url])
+        t.archivo = _buscar_en_cache(vid, tipo)
+        if not t.archivo:
+            t.error = "sin archivo"
+        _limpiar_cache()
+    except Exception as ex:
+        t.error = str(ex)
+    finally:
+        t.fin.set()
+        t.empezo.set()
+        with _en_curso_lock:
+            _en_curso.pop((vid, tipo), None)
+
+
+def _iniciar(vid, tipo):
+    """Empieza a bajar (si no estaba ya bajando) y devuelve el trabajo."""
+    with _en_curso_lock:
+        t = _en_curso.get((vid, tipo))
+        if t:
+            return t
+        t = _Trabajo()
         f = _buscar_en_cache(vid, tipo)
         if f:
-            return f
-        formato, nombre, _ = TIPOS[tipo]
-        opts = dict(
-            BASE_OPTS,
-            format=formato,
-            outtmpl=str(CACHE / nombre),
-            noprogress=True,
-            ffmpeg_location=FFMPEG,
-            merge_output_format="mp4",
-        )
-        with yt_dlp.YoutubeDL(opts) as y:
-            y.download([f"https://www.youtube.com/watch?v={vid}"])
-        _limpiar_cache()
-        return _buscar_en_cache(vid, tipo)
+            t.archivo = f
+            t.fin.set()
+            t.empezo.set()
+            return t
+        _en_curso[(vid, tipo)] = t
+    threading.Thread(target=_bajar, args=(vid, tipo, t), daemon=True).start()
+    return t
+
+
+def _descargar(vid, tipo):
+    """Baja completo y devuelve el archivo (para descargas MP3/MP4 y video)."""
+    t = _iniciar(vid, tipo)
+    t.fin.wait(900)
+    if t.error:
+        raise RuntimeError(t.error)
+    return t.archivo
+
+
+def _abrir_compartido(ruta):
+    """Abre un archivo dejando que el que lo esta bajando lo siga escribiendo y lo renombre al terminar."""
+    if os.name != "nt":
+        return open(ruta, "rb")
+    import ctypes
+    import msvcrt
+
+    k32 = ctypes.windll.kernel32
+    k32.CreateFileW.restype = ctypes.c_void_p
+    h = k32.CreateFileW(str(ruta), 0x80000000, 1 | 2 | 4, None, 3, 0x80, None)  # leer, compartir todo
+    if h in (None, ctypes.c_void_p(-1).value):
+        raise OSError("no se pudo abrir")
+    return os.fdopen(msvcrt.open_osfhandle(h, os.O_RDONLY | os.O_BINARY), "rb")
+
+
+def _servir_mientras_baja(t, mime):
+    total = t.total
+    inicio, final = 0, total - 1
+    rango = re.match(r"bytes=(\d*)-(\d*)", request.headers.get("Range", ""))
+    if rango:
+        if rango.group(1):
+            inicio = int(rango.group(1))
+            if rango.group(2):
+                final = min(int(rango.group(2)), total - 1)
+        elif rango.group(2):  # los ultimos N bytes
+            inicio = max(0, total - int(rango.group(2)))
+    if inicio >= total:
+        return Response(status=416, headers={"Content-Range": f"bytes */{total}"})
+    f = _abrir_compartido(t.tmp)
+
+    def chorro():
+        try:
+            f.seek(inicio)
+            falta = final - inicio + 1
+            espera = 0
+            while falta > 0:
+                bloque = f.read(min(64 * 1024, falta))
+                if bloque:
+                    espera = 0
+                    falta -= len(bloque)
+                    yield bloque
+                    continue
+                if t.fin.is_set() and espera > 20:  # termino y ya no llega mas
+                    break
+                espera += 1
+                if espera > 1200:  # 60 s sin datos nuevos: se corta
+                    break
+                time.sleep(0.05)
+        finally:
+            f.close()
+
+    resp = Response(chorro(), status=206 if rango else 200, mimetype=mime, direct_passthrough=True)
+    resp.headers["Content-Length"] = str(final - inicio + 1)
+    resp.headers["Accept-Ranges"] = "bytes"
+    if rango:
+        resp.headers["Content-Range"] = f"bytes {inicio}-{final}/{total}"
+    return resp
 
 
 def _servir(vid, tipo, estricto=False):
     if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
         abort(404)
-    if estricto:  # sin respaldo: si no se puede, que falle para usar otra version
-        f = _descargar(vid, tipo)
-        if not f:
-            raise RuntimeError("sin archivo")
-        return send_file(f, mimetype=MIMES[f.suffix], conditional=True, max_age=86400)
-    # Si ya esta descargada, suena desde tu carpeta (funciona sin internet)
-    local = _archivo_descargado(vid, tipo)
-    if local:
-        return send_file(local, mimetype=MIMES[local.suffix], conditional=True, max_age=86400)
-    try:
-        f = _descargar(vid, tipo)
-    except Exception:
-        f = None
-    if not f:
-        abort(502)
-    return send_file(f, mimetype=MIMES[f.suffix], conditional=True, max_age=86400)
+    if not estricto:
+        # Si ya esta descargada, suena desde tu carpeta (funciona sin internet)
+        local = _archivo_descargado(vid, tipo)
+        if local:
+            return send_file(local, mimetype=MIMES[local.suffix], conditional=True, max_age=86400)
+    t = _iniciar(vid, tipo)
+    t.empezo.wait(90)
+    if t.archivo:
+        return send_file(t.archivo, mimetype=MIMES[t.archivo.suffix], conditional=True, max_age=86400)
+    if t.tmp and t.total and not t.error and not t.fin.is_set():
+        ext = Path(t.tmp.replace(".part", "")).suffix
+        try:
+            return _servir_mientras_baja(t, MIMES.get(ext, "audio/mp4"))
+        except OSError:
+            t.fin.wait(60)  # justo termino y cambio de nombre: se manda el archivo final
+            if t.archivo:
+                return send_file(t.archivo, mimetype=MIMES[t.archivo.suffix], conditional=True, max_age=86400)
+    t.fin.wait(900)  # video: hay que esperar a que se una imagen y sonido
+    if t.archivo:
+        return send_file(t.archivo, mimetype=MIMES[t.archivo.suffix], conditional=True, max_age=86400)
+    if estricto:
+        raise RuntimeError("sin archivo")
+    abort(502)
 
 
 @app.get("/api/audio/<vid>")
@@ -167,6 +299,39 @@ def audio(vid):
 @app.get("/api/video/<vid>")
 def video(vid):
     return _servir(vid, "video")
+
+
+@app.post("/api/preparar")
+def preparar():
+    """Prepara canciones por adelantado (las primeras de una busqueda, la que señalas con el mouse)."""
+    for c in (request.get_json(silent=True) or {}).get("canciones", [])[:5]:
+        vid = c.get("id", "")
+        if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
+            continue
+        threading.Thread(target=_preparar_una, args=(c,), daemon=True).start()
+    return Response(status=204)
+
+
+def _preparar_una(c):
+    vid = c["id"]
+    if _archivo_descargado(vid, "audio"):
+        return
+    destino = vid
+    if c.get("musica"):
+        try:
+            v = _version_musica(vid, c.get("titulo", ""), c.get("canal", ""), float(c.get("duracion") or 0))
+            destino = v.get("musica") or vid
+        except Exception:
+            pass
+    if _buscar_en_cache(destino, "audio") or (destino, "audio") in _en_curso:
+        return
+    if not _previas.acquire(timeout=120):
+        return
+    try:
+        t = _iniciar(destino, "audio")
+        t.fin.wait(300)
+    finally:
+        _previas.release()
 
 
 # ------------------------------------------------------------------
