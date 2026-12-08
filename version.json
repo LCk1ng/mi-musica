@@ -1,4 +1,4 @@
 {
-  "version": "1.6.0",
-  "notas": "Ahora tambien para Mac y Linux, con instalador para Windows. Motor de YouTube mas confiable (Deno)."
+  "version": "1.6.1",
+  "notas": "Ahora suenan las transmisiones en vivo (radios 24/7) y ya no se quedan bajando para siempre."
 }

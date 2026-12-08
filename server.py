@@ -1,6 +1,7 @@
 """MusicaFV - reproductor personal de YouTube sin anuncios.
 Lo usa app.py (programa de escritorio); tambien se puede correr solo con python server.py.
 """
+import atexit
 import hashlib
 import json
 import os
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import imageio_ffmpeg
 import yt_dlp
-from flask import Flask, Response, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, Response, abort, jsonify, redirect, request, send_file, send_from_directory
 
 app = Flask(__name__, static_folder="static", static_url_path="")
 
@@ -56,6 +57,7 @@ def _limpiar(e):
         "canal": e.get("channel") or e.get("uploader") or "",
         "duracion": e.get("duration") or 0,
         "miniatura": _miniatura(e, vid),
+        "en_vivo": e.get("live_status") == "is_live" or bool(e.get("is_live")),
     }
 
 
@@ -129,9 +131,11 @@ class _Trabajo:
         self.total = 0                    # tamanio final exacto
         self.archivo = None               # archivo terminado
         self.error = None
+        self.vivo = False                 # es una transmision en vivo: no se baja, se transmite
 
 
 _en_curso = {}
+_vivos = set()  # ids que ya sabemos que son transmisiones en vivo
 _en_curso_lock = threading.Lock()
 _previas = threading.Semaphore(3)  # maximo 3 canciones preparandose "por adelantado" a la vez
 
@@ -154,6 +158,8 @@ def _bajar(vid, tipo, t):
         ffmpeg_location=FFMPEG,
         merge_output_format="mp4",
         progress_hooks=[avance],
+        # Una transmision EN VIVO nunca termina de bajar: no se baja (se transmite con /api/vivo)
+        match_filter=lambda info, *, incomplete=False: _marcar_vivo(info, t),
         # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
         fixup="never" if tipo == "audio" else "detect_or_warn",
     )
@@ -170,7 +176,10 @@ def _bajar(vid, tipo, t):
             with yt_dlp.YoutubeDL(opts) as y:  # respaldo: la conexion normal
                 y.download([url])
         t.archivo = _buscar_en_cache(vid, tipo)
-        if not t.archivo:
+        if t.vivo:
+            _vivos.add(vid)
+            t.error = "en_vivo"
+        elif not t.archivo:
             t.error = "sin archivo"
         _limpiar_cache()
     except Exception as ex:
@@ -182,8 +191,21 @@ def _bajar(vid, tipo, t):
             _en_curso.pop((vid, tipo), None)
 
 
+def _marcar_vivo(info, t):
+    if info.get("is_live") or info.get("live_status") in ("is_live", "is_upcoming"):
+        t.vivo = True
+        return "en vivo: no se baja"
+    return None
+
+
 def _iniciar(vid, tipo):
     """Empieza a bajar (si no estaba ya bajando) y devuelve el trabajo."""
+    if vid in _vivos:
+        t = _Trabajo()
+        t.vivo, t.error = True, "en_vivo"
+        t.fin.set()
+        t.empezo.set()
+        return t
     with _en_curso_lock:
         t = _en_curso.get((vid, tipo))
         if t:
@@ -278,6 +300,10 @@ def _servir(vid, tipo, estricto=False):
             return send_file(local, mimetype=MIMES[local.suffix], conditional=True, max_age=86400)
     t = _iniciar(vid, tipo)
     t.empezo.wait(90)
+    if t.vivo:
+        if estricto:
+            raise RuntimeError("en_vivo")
+        return redirect(f"/api/vivo/{vid}" + ("?video=1" if tipo == "video" else ""))
     if t.archivo:
         return send_file(t.archivo, mimetype=MIMES[t.archivo.suffix], conditional=True, max_age=86400)
     if t.tmp and t.total and not t.error and not t.fin.is_set():
@@ -313,6 +339,75 @@ def audio(vid):
 @app.get("/api/video/<vid>")
 def video(vid):
     return _servir(vid, "video")
+
+
+_procesos_vivo = set()
+
+
+def _info_vivo(vid, formato):
+    url = f"https://www.youtube.com/watch?v={vid}"
+    opts = dict(BASE_OPTS, format=formato)
+    try:
+        rapida = dict(opts, extractor_args={"youtube": {"player_client": ["visionos"]}})
+        with yt_dlp.YoutubeDL(rapida) as y:
+            return y.extract_info(url, download=False)
+    except Exception:
+        with yt_dlp.YoutubeDL(opts) as y:
+            return y.extract_info(url, download=False)
+
+
+@app.get("/api/vivo/<vid>")
+def vivo(vid):
+    """Transmision EN VIVO: se pasa directo (como una radio), sin guardar nada.
+    ffmpeg se cierra apenas se deja de escuchar."""
+    if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
+        abort(404)
+    con_video = request.args.get("video") == "1"
+    formato = "bestvideo[height<=720][vcodec^=avc1]+bestaudio/best[height<=720]" if con_video else "bestaudio/best"
+    try:
+        info = _info_vivo(vid, formato)
+    except Exception:
+        abort(502)
+    urls = [f["url"] for f in (info.get("requested_formats") or [info]) if f.get("url")]
+    if not urls:
+        abort(502)
+    fmp4 = ["-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof"]
+    if con_video and len(urls) == 2:
+        args = ["-i", urls[0], "-i", urls[1], "-map", "0:v", "-map", "1:a", "-c", "copy", "-bsf:a", "aac_adtstoasc", *fmp4]
+        mime = "video/mp4"
+    elif con_video:
+        args = ["-i", urls[0], "-c", "copy", "-bsf:a", "aac_adtstoasc", *fmp4]
+        mime = "video/mp4"
+    else:
+        args = ["-i", urls[0], "-vn", "-c:a", "copy", "-f", "adts"]
+        mime = "audio/aac"
+    proc = subprocess.Popen(
+        [FFMPEG, "-loglevel", "error", *args, "pipe:1"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    _procesos_vivo.add(proc)
+
+    def chorro():
+        try:
+            while True:
+                pedazo = proc.stdout.read(16384)
+                if not pedazo:
+                    break
+                yield pedazo
+        finally:  # se dejo de escuchar (o termino la transmision): se apaga ffmpeg
+            proc.kill()
+            _procesos_vivo.discard(proc)
+
+    return Response(chorro(), mimetype=mime, headers={"Cache-Control": "no-store"})
+
+
+@atexit.register
+def _apagar_vivos():
+    for proc in list(_procesos_vivo):
+        proc.kill()
 
 
 @app.post("/api/preparar")

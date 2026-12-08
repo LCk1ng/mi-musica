@@ -46,6 +46,7 @@
   .acc.bajando { animation:latido 1s ease-in-out infinite; }
   @keyframes latido { 50% { opacity:.35; } }
   .etiqueta { font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; margin-right:6px; vertical-align:1px; }
+  .etiqueta.vivo { background:#ef444433; color:#fca5a5; }
   .etiqueta.audio { background:#8b5cf633; color:#c4b5fd; } .etiqueta.video { background:#ec489933; color:#f9a8d4; }
   .herr { display:flex; gap:6px; align-items:center; padding:2px 8px 10px; flex-wrap:wrap; }
   .chip { padding:5px 12px; border-radius:999px; background:var(--panel); color:var(--suave); font-size:12px; }
@@ -337,6 +338,11 @@ function pintar() {
     fila.querySelector('.titulo').textContent = c.titulo;
     fila.querySelector('.titulo').title = c.titulo;
     fila.querySelector('.sub').textContent = [c.canal, c.duracion ? tiempo(c.duracion) : ''].filter(Boolean).join(' · ');
+    if (c.en_vivo) {
+      const et = document.createElement('span');
+      et.className = 'etiqueta vivo'; et.textContent = '● EN VIVO';
+      fila.querySelector('.sub').prepend(et);
+    }
     if (estado.tab === 'descargas') {
       const et = document.createElement('span');
       et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? 'MP3' : 'MP4';
@@ -355,7 +361,7 @@ function pintar() {
       lista.append(fila);
       return;
     }
-    fila.append(botonDescarga(c));
+    if (!c.en_vivo) fila.append(botonDescarga(c));   // una transmision en vivo no se puede descargar
     if (estado.tab === 'cola') fila.append(boton('✕', 'Quitar de la cola', () => quitarDeCola(i)));
     else fila.append(boton('➕', 'Agregar a la cola', () => { estado.cola.push(c); guardar(); aviso('Agregada a la cola'); }));
     lista.append(fila);
@@ -373,7 +379,7 @@ function aviso(t) {
 }
 function tocarDesdeLista(i) {
   if (estado.tab === 'cola') { reproducir(i); return; }
-  estado.cola = itemsVisibles().map(({ id, titulo, canal, duracion, miniatura }) => ({ id, titulo, canal, duracion, miniatura }));
+  estado.cola = itemsVisibles().map(({ id, titulo, canal, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, duracion, miniatura, en_vivo }));
   reproducir(i);
 }
 function quitarDeCola(i) {
@@ -762,7 +768,8 @@ function hacerActivo(el) {
   const otro = activo;
   const t = otro.currentTime;
   activo = el;
-  if (Math.abs(el.currentTime - t) > 0.3) el.currentTime = t;
+  const vivo = actual() && actual().en_vivo;   // en vivo no se puede adelantar ni atrasar
+  if (!vivo && Math.abs(el.currentTime - t) > 0.3) el.currentTime = t;
   el.volume = Number($('#volumen').value);
   if (quiereSonar) el.play().catch(() => {});
   otro.pause();
@@ -776,7 +783,7 @@ function cargarVideo(c) {
     return;
   }
   videoEl.dataset.id = c.id;
-  videoEl.src = `/api/video/${c.id}`;
+  videoEl.src = c.en_vivo ? `/api/vivo/${c.id}?video=1` : `/api/video/${c.id}`;
   videoEl.muted = false;
   $('#avisoVideo').style.display = 'block';
   videoEl.load();
@@ -793,12 +800,14 @@ videoEl.addEventListener('error', () => {
 /* ---------- "Versión música": sin el relleno del video ---------- */
 let versionActual = null;          // { musica: id|null, saltos: [[ini, fin]] }
 function urlAudio(c, musica) {
+  if (c.en_vivo) return `/api/vivo/${c.id}`;
   if (!musica) return `/api/audio/${c.id}`;
   const q = new URLSearchParams({ musica: 1, titulo: c.titulo, canal: c.canal || '', duracion: c.duracion || 0 });
   return `/api/audio/${c.id}?${q}`;
 }
 async function cargarVersion(c) {
   versionActual = null;
+  if (c.en_vivo) return;
   try {
     const q = new URLSearchParams({ titulo: c.titulo, canal: c.canal || '', duracion: c.duracion || 0 });
     const v = await (await fetch(`/api/version/${c.id}?${q}`)).json();
@@ -835,7 +844,8 @@ function reproducir(i, auto = true) {
   $('#canalAhora').textContent = c.canal;
   $('#miniAhora').src = c.miniatura;
   $('#progreso').value = 0; $('#tActual').textContent = '0:00';
-  $('#progreso').max = c.duracion || 0; $('#tTotal').textContent = tiempo(c.duracion);
+  $('#progreso').max = c.duracion || 0; $('#tTotal').textContent = c.en_vivo ? '● EN VIVO' : tiempo(c.duracion);
+  $('#progreso').disabled = !!c.en_vivo;
   document.title = `${c.titulo} · MusicaFV`;
   if ('mediaSession' in navigator) {
     navigator.mediaSession.metadata = new MediaMetadata({ title: c.titulo, artist: c.canal,
@@ -864,6 +874,7 @@ function playPausa() {
   else { quiereSonar = false; activo.pause(); }
 }
 function actualizarDuracion() {
+  if (actual() && actual().en_vivo) return;
   const d = activo.duration;
   if (d && isFinite(d)) { $('#progreso').max = Math.floor(d); $('#tTotal').textContent = tiempo(d); }
 }
@@ -871,7 +882,7 @@ function actualizarDuracion() {
 const preparadas = new Set();
 function prepararCanciones(lista) {
   const musica = !estado.conVideo;
-  const nuevas = lista.filter((c) => c && !preparadas.has(c.id + musica)).slice(0, 5);
+  const nuevas = lista.filter((c) => c && !c.en_vivo && !preparadas.has(c.id + musica)).slice(0, 5);
   if (!nuevas.length) return;
   nuevas.forEach((c) => preparadas.add(c.id + musica));
   fetch('/api/preparar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -881,7 +892,7 @@ function prepararSiguiente() {
   const sig = estado.cola[estado.pos + 1];
   if (!sig) return;
   prepararCanciones([sig]);
-  if (estado.conVideo) fetch(`/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
+  if (estado.conVideo && !sig.en_vivo) fetch(`/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
 }
 
 // Eventos de ambos reproductores (solo cuenta el activo)
