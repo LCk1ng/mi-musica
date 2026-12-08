@@ -1,4 +1,4 @@
-"""Mi Musica - programa de escritorio (ventana propia).
+"""MusicaFV - programa de escritorio (ventana propia).
 Abre el motor por dentro y muestra la pantalla en una ventana de Windows.
 """
 import os
@@ -94,14 +94,34 @@ if __name__ == "__main__":
             break
         time.sleep(0.1)
 
-    webview.create_window(
-        "Mi Música",
+    # Para que Windows muestre el icono de MusicaFV en la barra de tareas (y no el de Python)
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("LCk1ng.MusicaFV")
+    except Exception:
+        pass
+
+    ventana = webview.create_window(
+        "MusicaFV",
         f"http://127.0.0.1:{PUERTO}/",
         width=1200,
         height=760,
         min_size=(720, 520),
-        background_color="#121212",
+        background_color="#131318",
         js_api=Api(),
     )
+    def poner_icono():
+        try:
+            from System import Action  # viene con pywebview en Windows
+            from System.Drawing import Icon
+
+            form = ventana.native
+            icono = Icon(str(AQUI / "icono.ico"))
+            form.Invoke(Action(lambda: setattr(form, "Icon", icono)))
+        except Exception:
+            pass
+
+    ventana.events.shown += poner_icono
     # private_mode=False para que se guarden favoritos y cola entre usos
     webview.start(private_mode=False, storage_path=str(AQUI / "datos"))

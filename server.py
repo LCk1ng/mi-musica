@@ -1,4 +1,4 @@
-"""Mi Musica - reproductor personal de YouTube sin anuncios.
+"""MusicaFV - reproductor personal de YouTube sin anuncios.
 Lo usa app.py (programa de escritorio); tambien se puede correr solo con python server.py.
 """
 import socket
