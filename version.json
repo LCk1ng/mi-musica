@@ -1,4 +1,4 @@
 {
-  "version": "1.7.0",
-  "notas": "Nuevo diseño para celular (igual a la maqueta) y botón para buscar solo canciones."
+  "version": "1.7.1",
+  "notas": "La app del celular ahora avisa cuando hay una versión nueva y se actualiza con un toque."
 }

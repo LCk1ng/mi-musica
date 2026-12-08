@@ -33,6 +33,9 @@ class MainActivity : Activity() {
     private lateinit var raiz: FrameLayout
     private var pantallaCompleta: View? = null
     private var alSalirDePantallaCompleta: WebChromeClient.CustomViewCallback? = null
+    private val actualizador by lazy {
+        Actualizador(this) { js -> runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(js, null) } }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +84,11 @@ class MainActivity : Activity() {
 
         web.loadData(PANTALLA_CARGANDO, "text/html", "utf-8")
         esperarMotor()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        actualizador.alVolver()   // por si volvio de dar el permiso de instalar la actualizacion
     }
 
     private fun pedirPermisos() {
@@ -151,6 +159,12 @@ class MainActivity : Activity() {
                 }
             }
         }
+
+        /** Pregunta a GitHub si hay una version nueva (responde con window.alActualizacionAndroid). */
+        @JavascriptInterface fun buscarActualizacion() = actualizador.revisar()
+
+        /** Descarga la version nueva y abre el instalador de Android (avance con window.alProgresoApk). */
+        @JavascriptInterface fun instalarActualizacion(url: String) = actualizador.instalar(url)
 
         /** Abre el ajuste propio de cada marca para dejar que la app siga activa (inicio automatico). */
         @JavascriptInterface fun abrirAjusteMarca(): Boolean {

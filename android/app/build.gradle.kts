@@ -25,6 +25,8 @@ android {
 
     // Dos versiones: "normal" (64 bits, casi todos los celulares) y "bits32" (celulares economicos de 32 bits).
     // Python 3.12+ ya no existe para 32 bits, por eso esa usa Python 3.11.
+    buildFeatures { buildConfig = true }   // BuildConfig.FLAVOR: para bajar la APK correcta al actualizar
+
     flavorDimensions += "abi"
     productFlavors {
         create("normal") {

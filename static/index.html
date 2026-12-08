@@ -242,6 +242,9 @@
   html.movil .menu > button, html.movil #menuDesc button { min-height:44px; }
   html.movil #toast { z-index:80; bottom:120px; }
   html.movil #intro { z-index:90; }
+  html.movil #barraAct.visible { flex:none; flex-wrap:wrap; text-align:center; padding:10px 14px; font-size:14px; }
+  html.movil #barraAct button { min-height:40px; padding:0 20px; }
+  html.movil #barraAct button:disabled { opacity:.5; }
   html.app-android #bAbrirCarpeta, html.app-android .chip.carpeta { display:none; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
@@ -1173,6 +1176,34 @@ window.addEventListener('pywebviewready', async () => {
   revisarActualizacion();
   setInterval(revisarActualizacion, 60 * 1000);
 });
+
+/* ---------- Actualizaciones en el celular (APK nueva desde GitHub) ---------- */
+if (APP_ANDROID && window.MusicaFVApp.buscarActualizacion) {
+  let apkNueva = null;
+  window.alActualizacionAndroid = (txt) => {
+    const a = JSON.parse(txt);
+    if (!a.nueva || (apkNueva && apkNueva.version === a.version)) return;
+    apkNueva = a;
+    $('#textoAct').textContent = `✨ Hay una versión nueva (${a.version})`;
+    $('#bReiniciar').textContent = 'Actualizar'; $('#bReiniciar').disabled = false;
+    $('#barraAct').classList.add('visible');
+  };
+  window.alProgresoApk = (p) => {
+    const b = $('#bReiniciar'), t = $('#textoAct');
+    if (p === -1) { t.textContent = 'No se pudo descargar. Revisa tu internet.'; b.textContent = 'Reintentar'; b.disabled = false; }
+    else if (p === -2) { t.textContent = 'Activa «Permitir de esta fuente» y vuelve a MusicaFV'; b.textContent = 'Esperando…'; b.disabled = true; }
+    else if (p === 101) { t.textContent = 'Toca «Instalar» en la ventana de Android'; b.textContent = 'Abrir otra vez'; b.disabled = false; }
+    else { t.textContent = `Descargando la versión ${apkNueva ? apkNueva.version : 'nueva'}… ${p}%`; b.disabled = true; }
+  };
+  $('#bReiniciar').onclick = () => {
+    if (!apkNueva) return;
+    $('#bReiniciar').disabled = true;
+    $('#textoAct').textContent = 'Descargando…';
+    MusicaFVApp.instalarActualizacion(apkNueva.url);
+  };
+  MusicaFVApp.buscarActualizacion();
+  setInterval(() => MusicaFVApp.buscarActualizacion(), 6 * 60 * 60 * 1000);   // y cada 6 horas si sigue abierta
+}
 
 /* ---------- Bienvenida animada ---------- */
 function mostrarIntro() {
