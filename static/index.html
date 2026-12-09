@@ -260,7 +260,8 @@
   html.movil #intro { z-index:90; }
   html.movil #bVoz { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:44px; height:44px; background:none; border:0; color:var(--suave); }
   html.movil input[type=search] { padding-right:52px; }
-  html.movil #barraAct.visible { flex:none; flex-wrap:wrap; text-align:center; padding:10px 14px; font-size:14px; }
+  html.movil #barraAct.visible { flex:none; flex-wrap:wrap; text-align:center; padding:10px 14px; font-size:14px;
+    position:fixed; top:0; left:0; right:0; z-index:85; box-shadow:0 4px 18px rgba(0,0,0,.45); }  /* encima de Reproduciendo, Letra y Ecualizador */
   html.movil #barraAct button { min-height:40px; padding:0 20px; }
   html.movil #barraAct button:disabled { opacity:.5; }
   html.app-android #bAbrirCarpeta, html.app-android .chip.carpeta { display:none; }

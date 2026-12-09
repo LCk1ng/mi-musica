@@ -1,4 +1,4 @@
 {
-  "version": "1.7.4",
-  "notas": "Celular: busca actualizaciones cada vez que vuelves a la app y muestra el número de versión. Incluye el video en 720p."
+  "version": "1.7.5",
+  "notas": "Celular: el aviso de versión nueva ahora se ve siempre, aunque estés en la pantalla de la canción."
 }
