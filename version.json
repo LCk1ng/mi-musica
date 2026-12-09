@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "android": "v1.8.0-android-prueba12",
-  "notas": "Celular: la actualización se encuentra aunque uses datos móviles, y puedes tocar el número de versión (arriba) para buscarla tú."
+  "notas": "PC: la pantalla completa ahora es como YouTube (controles encima, elegir calidad hasta 8K, clic = pausa, doble clic o Esc = salir, flechas = ±10 s)."
 }
