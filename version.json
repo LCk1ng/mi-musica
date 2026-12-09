@@ -1,4 +1,5 @@
 {
-  "version": "1.7.9",
-  "notas": "Celular: todas las calidades de cada video (hasta 4K y 8K) y adelantar sin trabarse: la imagen se pide a YouTube por pedazos. Si tu celular no alcanza, baja la calidad solo."
+  "version": "1.8.0",
+  "android": "v1.8.0-android-prueba12",
+  "notas": "Celular: la actualización se encuentra aunque uses datos móviles, y puedes tocar el número de versión (arriba) para buscarla tú."
 }

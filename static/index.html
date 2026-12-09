@@ -299,6 +299,8 @@
   .v-menu-cal button.activo { background:#fff2; font-weight:700; }
   .v-menu-cal p { font-size:13px; color:#fffc; padding:6px 10px; max-width:220px; }
   html.llena #barraAct { display:none; }
+  html.app-android #version { cursor:pointer; padding:10px 4px; margin:-10px -4px; text-decoration:underline dotted; text-underline-offset:3px; }
+  #version.revisando { opacity:.5; }
   html.movil #barraAct button:disabled { opacity:.5; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
@@ -1532,9 +1534,16 @@ window.addEventListener('pywebviewready', async () => {
 /* ---------- Actualizaciones en el celular (APK nueva desde GitHub) ---------- */
 if (APP_ANDROID && window.MusicaFVApp.buscarActualizacion) {
   let apkNueva = null;
+  let revisionAMano = false;
   window.alActualizacionAndroid = (txt) => {
     const a = JSON.parse(txt);
-    if (!a.nueva || (apkNueva && apkNueva.version === a.version)) return;
+    const aMano = revisionAMano; revisionAMano = false;
+    $('#version').classList.remove('revisando');
+    if (!a.nueva) {
+      if (aMano) toast(a.error ? 'No se pudo revisar: prueba con WiFi o en un rato' : '✓ Ya tienes la última versión');
+      return;
+    }
+    if (apkNueva && apkNueva.version === a.version) { if (aMano) $('#barraAct').classList.add('visible'); return; }
     apkNueva = a;
     $('#textoAct').textContent = `✨ Hay una versión nueva (${a.version})`;
     $('#bReiniciar').textContent = 'Actualizar'; $('#bReiniciar').disabled = false;
@@ -1562,6 +1571,14 @@ if (APP_ANDROID && window.MusicaFVApp.buscarActualizacion) {
     MusicaFVApp.buscarActualizacion();
   };
   window.alVolverApp = revisarApk;
+  // Tocar el número de versión (arriba a la derecha) = buscar actualización ahora mismo
+  $('#version').title = 'Toca para buscar actualizaciones';
+  $('#version').addEventListener('click', () => {
+    revisionAMano = true; ultimaRevision = Date.now();
+    $('#version').classList.add('revisando');
+    toast('Buscando actualizaciones…');
+    MusicaFVApp.buscarActualizacion();
+  });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisarApk(); });
   revisarApk();
   setInterval(revisarApk, 6 * 60 * 60 * 1000);

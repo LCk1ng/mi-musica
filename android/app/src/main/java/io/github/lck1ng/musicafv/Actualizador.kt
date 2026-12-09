@@ -44,7 +44,7 @@ class Actualizador(private val act: Activity, private val avisar: (String) -> Un
         carpeta.listFiles()?.forEach { if (it != pendiente) it.delete() }   // limpia descargas viejas
         Thread {
             val r = JSONObject().put("nueva", false)
-            runCatching {
+            val porLista = runCatching {
                 val con = URL(LISTA).openConnection() as HttpURLConnection
                 con.connectTimeout = 10000; con.readTimeout = 15000
                 con.setRequestProperty("Accept", "application/vnd.github+json")
@@ -71,8 +71,29 @@ class Actualizador(private val act: Activity, private val avisar: (String) -> Un
                     }
                 }
             }
+            // Respaldo: con datos moviles GitHub a veces niega la lista (muchos comparten la misma IP).
+            // version.json (servido por otro lado de GitHub, sin ese limite) dice cual es la APK nueva.
+            if (!r.optBoolean("nueva")) {
+                val respaldo = runCatching { revisarRespaldo(r) }
+                if (porLista.isFailure && respaldo.isFailure) r.put("error", true)
+            }
             avisar("window.alActualizacionAndroid && window.alActualizacionAndroid(${JSONObject.quote(r.toString())})")
         }.start()
+    }
+
+    private fun revisarRespaldo(r: JSONObject) {
+        val con = URL(RESPALDO).openConnection() as HttpURLConnection
+        con.connectTimeout = 10000; con.readTimeout = 15000
+        con.setRequestProperty("User-Agent", "MusicaFV")
+        con.setRequestProperty("Cache-Control", "no-cache")
+        val v = JSONObject(con.inputStream.bufferedReader().use { it.readText() })
+        val etiqueta = v.optString("android")
+        val codigo = codigoDeEtiqueta(etiqueta) ?: return
+        if (codigo <= codigoInstalado() || !Regex("""^[\w.\-]+$""").matches(etiqueta)) return
+        r.put("nueva", true)
+            .put("version", "%d.%d.%d".format(codigo / 10000, codigo / 100 % 100, codigo % 100))
+            .put("titulo", etiqueta)
+            .put("url", "https://github.com/LCk1ng/mi-musica/releases/download/$etiqueta/$nombreApk")
     }
 
     /** Descarga la APK (solo desde GitHub) mostrando el avance, y abre el instalador. */
@@ -142,5 +163,6 @@ class Actualizador(private val act: Activity, private val avisar: (String) -> Un
 
     companion object {
         private const val LISTA = "https://api.github.com/repos/LCk1ng/mi-musica/releases?per_page=20"
+        private const val RESPALDO = "https://raw.githubusercontent.com/LCk1ng/mi-musica/main/version.json"
     }
 }
