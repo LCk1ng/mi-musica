@@ -3,6 +3,7 @@ package io.github.lck1ng.musicafv
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.DocumentsContract
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.View
@@ -152,6 +154,25 @@ class MainActivity : Activity() {
     override fun onBackPressed() = atras()
 
     /** Lo que la pantalla (JavaScript) puede pedirle al celular. */
+    /** Cada marca trae su propia app de archivos: se prueba de la mas precisa a la mas general. */
+    private fun abrirCarpetaEnArchivos(ruta: String) {
+        val doc = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$ruta")
+        val dir = DocumentsContract.Document.MIME_TYPE_DIR
+        val intentos = listOf(
+            // 1) La app de archivos del celular, directo en la carpeta
+            Intent(Intent.ACTION_VIEW).setDataAndType(doc, dir),
+            // 2) El explorador de Android (Files / Archivos)
+            Intent(Intent.ACTION_VIEW).setDataAndType(doc, dir).setPackage("com.google.android.documentsui"),
+            Intent(Intent.ACTION_VIEW).setDataAndType(doc, dir).setPackage("com.android.documentsui"),
+            // 3) Al menos la lista de Descargas
+            Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
+        )
+        for (i in intentos) {
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { startActivity(i) }.isSuccess) return
+        }
+    }
+
     inner class Puente {
         @JavascriptInterface fun marca(): String = Build.MANUFACTURER.lowercase()
 
@@ -172,6 +193,13 @@ class MainActivity : Activity() {
                     runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
                 }
             }
+        }
+
+        /** Abre la carpeta Descargas/MusicaFV/<Canciones|Videos> en la app de archivos del celular. */
+        @JavascriptInterface fun abrirCarpeta(tipo: String) {
+            val sub = if (tipo == "video") "Videos" else "Canciones"
+            runCatching { java.io.File(carpetaDescargas(), sub).mkdirs() }
+            runOnUiThread { abrirCarpetaEnArchivos("Download/MusicaFV/$sub") }
         }
 
         /** Pregunta a GitHub si hay una version nueva (responde con window.alActualizacionAndroid). */

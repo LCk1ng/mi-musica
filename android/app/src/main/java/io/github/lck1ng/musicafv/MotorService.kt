@@ -48,14 +48,12 @@ class MotorService : Service() {
         if (!encendido) {
             encendido = true
             if (!Python.isStarted()) Python.start(AndroidPlatform(this))
-            @Suppress("DEPRECATION")
-            val musica = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-            @Suppress("DEPRECATION")
-            val videos = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
+            // Lo descargado va a Descargas/MusicaFV/Canciones y Descargas/MusicaFV/Videos
+            val raiz = carpetaDescargas()
             Thread({
                 Python.getInstance().getModule("android_main").callAttr(
                     "iniciar", filesDir.absolutePath, cacheDir.absolutePath,
-                    "$musica/MusicaFV", "$videos/MusicaFV", PUERTO,
+                    "$raiz/Canciones", "$raiz/Videos", PUERTO,
                 )
             }, "motor").start()
         }
@@ -95,3 +93,8 @@ class MotorService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 }
+
+/** Carpeta "MusicaFV" dentro de Descargas (Download) del celular. */
+@Suppress("DEPRECATION")
+fun carpetaDescargas() =
+    java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "MusicaFV")

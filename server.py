@@ -109,7 +109,7 @@ TIPOS = {
     "audio": ("bestaudio[ext=m4a]/bestaudio", "%(id)s.audio.%(ext)s", (".m4a", ".webm")),
     "video": (
         # Sin ffmpeg (Android) no se puede unir imagen y sonido: se usa un video que ya viene unido
-        "bv*[vcodec^=avc1][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]/b" if FFMPEG
+        "bv*[vcodec^=avc1][height<=1080]+ba[ext=m4a]/b[ext=mp4][height<=1080]/b" if FFMPEG
         else "b[ext=mp4][vcodec^=avc1][height<=720]/b[ext=mp4]/18",
         "%(id)s.video.%(ext)s",
         (".mp4",),
@@ -218,7 +218,7 @@ def _bajar(vid, tipo, t):
 
 
 def _video_android(vid, url, opts, t):
-    """Celular (sin ffmpeg): baja la imagen en 720p y el audio por separado y Android los une
+    """Celular (sin ffmpeg): baja la imagen en 1080p y el audio por separado y Android los une
     (MediaMuxer, sin volver a codificar). Si falla, la cancion sigue sonando como audio."""
     final = CACHE / f"{vid}.video.mp4"
     solo = CACHE / f"{vid}.vsolo.mp4"
@@ -227,7 +227,7 @@ def _video_android(vid, url, opts, t):
     rapida = {"youtube": {"player_client": ["visionos"]}}
     try:
         with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
-                                   format="bv[vcodec^=avc1][height<=720][ext=mp4][protocol=https]"
+                                   format="bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]"
                                           "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
             y.download([url])
         if t.vivo:
@@ -431,7 +431,7 @@ def vivo(vid):
     if not FFMPEG:
         abort(501)  # Android: todavia no
     con_video = request.args.get("video") == "1"
-    formato = "bestvideo[height<=720][vcodec^=avc1]+bestaudio/best[height<=720]" if con_video else "bestaudio/best"
+    formato = "bestvideo[height<=1080][vcodec^=avc1]+bestaudio/best[height<=1080]" if con_video else "bestaudio/best"
     try:
         info = _info_vivo(vid, formato)
     except Exception:

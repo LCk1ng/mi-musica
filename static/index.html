@@ -264,7 +264,6 @@
     position:fixed; top:0; left:0; right:0; z-index:85; box-shadow:0 4px 18px rgba(0,0,0,.45); }  /* encima de Reproduciendo, Letra y Ecualizador */
   html.movil #barraAct button { min-height:40px; padding:0 20px; }
   html.movil #barraAct button:disabled { opacity:.5; }
-  html.app-android #bAbrirCarpeta, html.app-android .chip.carpeta { display:none; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
   #guiaBateria .hoja { width:min(520px, 100%); background:#1f1f27; border-radius:22px 22px 0 0; padding:22px 20px 26px;
@@ -884,9 +883,12 @@ function herramientasDescargas() {
   }
   const abrir = document.createElement('button');
   abrir.className = 'chip carpeta'; abrir.textContent = '📁 Abrir carpeta';
-  abrir.title = 'Música\\MusicaFV y Videos\\MusicaFV';
-  abrir.onclick = () => fetch('/api/abrir-carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tipo: estado.filtroDesc === 'video' ? 'video' : 'audio' }) });
+  const tipoCarpeta = () => estado.filtroDesc === 'video' ? 'video' : 'audio';
+  abrir.title = APP_ANDROID ? 'Descargas › MusicaFV' : 'Música\\MusicaFV y Videos\\MusicaFV';
+  abrir.onclick = () => APP_ANDROID && window.MusicaFVApp.abrirCarpeta
+    ? MusicaFVApp.abrirCarpeta(tipoCarpeta())   // celular: abre la app de archivos en Descargas/MusicaFV
+    : fetch('/api/abrir-carpeta', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: tipoCarpeta() }) });
   h.append(abrir);
   return h;
 }
