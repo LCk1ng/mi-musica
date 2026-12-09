@@ -114,6 +114,12 @@ TIPOS = {
         "%(id)s.video.%(ext)s",
         (".mp4",),
     ),
+    # Celular: solo la imagen (sin sonido), para verla MIENTRAS baja; el sonido va por "audio"
+    "imagen": (
+        "bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4][protocol=https]",
+        "%(id)s.imagen.%(ext)s",
+        (".mp4",),
+    ),
 }
 MIMES = {".m4a": "audio/mp4", ".webm": "audio/webm", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
 
@@ -159,7 +165,7 @@ def _bajar(vid, tipo, t):
     formato, nombre, _ = TIPOS[tipo]
 
     def avance(d):
-        if d.get("status") == "downloading" and tipo == "audio":
+        if d.get("status") == "downloading" and tipo in ("audio", "imagen"):
             t.tmp = d.get("tmpfilename") or d.get("filename")
             t.total = d.get("total_bytes") or 0   # solo si YouTube da el tamanio exacto
             if t.total and (d.get("downloaded_bytes") or 0) >= 96 * 1024:
@@ -176,7 +182,7 @@ def _bajar(vid, tipo, t):
         # Una transmision EN VIVO nunca termina de bajar: no se baja (se transmite con /api/vivo)
         match_filter=lambda info, *, incomplete=False: _marcar_vivo(info, t),
         # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
-        fixup="never" if tipo == "audio" else "detect_or_warn",
+        fixup="never" if tipo in ("audio", "imagen") else "detect_or_warn",
     )
     url = f"https://www.youtube.com/watch?v={vid}"
     if tipo == "video" and not FFMPEG and ANDROID:
@@ -226,10 +232,14 @@ def _video_android(vid, url, opts, t):
     tmp = CACHE / f"{vid}.vunir.tmp"
     rapida = {"youtube": {"player_client": ["visionos"]}}
     try:
-        with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
-                                   format="bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]"
-                                          "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
-            y.download([url])
+        hecha = _buscar_en_cache(vid, "imagen")   # si ya se vio en el celular, se reusa la imagen bajada
+        if hecha:
+            shutil.copyfile(hecha, solo)
+        else:
+            with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
+                                       format="bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]"
+                                              "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
+                y.download([url])
         if t.vivo:
             _vivos.add(vid)
             t.error = "en_vivo"
@@ -405,6 +415,15 @@ def audio(vid):
 @app.get("/api/video/<vid>")
 def video(vid):
     return _servir(vid, "video")
+
+
+@app.get("/api/imagen/<vid>")
+def imagen(vid):
+    """Solo la imagen del video (sin sonido), servida mientras baja. La usa el celular."""
+    try:
+        return _servir(vid, "imagen", estricto=True)
+    except RuntimeError:
+        abort(502)
 
 
 _procesos_vivo = set()

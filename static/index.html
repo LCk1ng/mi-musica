@@ -454,6 +454,7 @@ const estado = {
   mezclar: false,
   repetir: false,
 };
+let imagenLista = false;  // celular: la imagen del video (sin sonido) ya se puede ver
 let activo = audioEl;      // el que suena ahora (audio o video)
 let quiereSonar = false;   // si el usuario quiere que esté sonando
 let arrastrando = false;
@@ -917,7 +918,7 @@ function detenerTodo() { audioEl.pause(); videoEl.pause(); quiereSonar = false; 
 
 function mostrarEscenario() {
   const c = actual();
-  const verVideo = estado.conVideo && activo === videoEl;
+  const verVideo = estado.conVideo && (activo === videoEl || (!!videoEl.dataset.aparte && imagenLista));
   $('#cuerpo').classList.toggle('sin-video', false);
   $('#bienvenida').style.display = c ? 'none' : '';
   videoEl.style.display = verVideo ? 'block' : 'none';
@@ -939,24 +940,54 @@ function hacerActivo(el) {
   actualizarDuracion();
 }
 
+/* Celular: el sonido sigue en el reproductor de audio y la imagen (sin sonido) se ve encima,
+   llegando MIENTRAS baja. Así un video largo empieza en segundos y no hay que esperar a que baje entero. */
+const imagenAparte = (c) => APP_ANDROID && !c.en_vivo && !bajado(c.id, 'video');
 function cargarVideo(c) {
+  const aparte = imagenAparte(c);
+  if (aparte && audioEl.dataset.musica === '1') {   // la "versión canción" no coincide con la imagen: usar el sonido del video
+    const t = audioEl.currentTime, sonaba = !audioEl.paused;
+    ponerAudio(c, false);
+    audioEl.addEventListener('loadedmetadata', () => { audioEl.currentTime = t; if (sonaba || quiereSonar) audioEl.play().catch(() => {}); }, { once: true });
+  }
   if (videoEl.dataset.id === c.id) {          // ya cargado
-    if (videoEl.readyState >= 3) hacerActivo(videoEl);
+    if (videoEl.dataset.aparte) { if (videoEl.readyState >= 2) { imagenLista = true; seguirAudio(); mostrarEscenario(); } }
+    else if (videoEl.readyState >= 3) hacerActivo(videoEl);
     return;
   }
   videoEl.dataset.id = c.id;
-  videoEl.src = c.en_vivo ? `/api/vivo/${c.id}?video=1` : `/api/video/${c.id}`;
-  videoEl.muted = false;
+  imagenLista = false;
+  if (aparte) {
+    videoEl.dataset.aparte = '1';
+    videoEl.src = `/api/imagen/${c.id}`;
+    videoEl.muted = true;
+  } else {
+    delete videoEl.dataset.aparte;
+    videoEl.src = c.en_vivo ? `/api/vivo/${c.id}?video=1` : `/api/video/${c.id}`;
+    videoEl.muted = false;
+  }
   $('#avisoVideo').style.display = 'block';
   videoEl.load();
 }
+// La imagen copia lo que hace el sonido: play, pausa y el segundo exacto
+function seguirAudio() {
+  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo) return;
+  if (audioEl.paused) { if (!videoEl.paused) videoEl.pause(); }
+  else if (videoEl.paused) videoEl.play().catch(() => {});
+  if (!videoEl.seeking && Math.abs(videoEl.currentTime - audioEl.currentTime) > 0.35) videoEl.currentTime = audioEl.currentTime;
+}
+for (const ev of ['play', 'pause', 'seeked', 'timeupdate']) audioEl.addEventListener(ev, seguirAudio);
 videoEl.addEventListener('canplay', () => {
   $('#avisoVideo').style.display = 'none';
-  if (estado.conVideo && actual() && videoEl.dataset.id === actual().id) hacerActivo(videoEl);
+  if (!estado.conVideo || !actual() || videoEl.dataset.id !== actual().id) return;
+  if (videoEl.dataset.aparte) { imagenLista = true; seguirAudio(); mostrarEscenario(); }
+  else hacerActivo(videoEl);
 });
 videoEl.addEventListener('error', () => {
   $('#avisoVideo').style.display = 'none';
+  imagenLista = false;
   if (activo === videoEl) hacerActivo(audioEl);
+  mostrarEscenario();
 });
 
 /* ---------- "Versión música": sin el relleno del video ---------- */
@@ -998,7 +1029,7 @@ function reproducir(i, auto = true) {
   cargarVersion(c);
   audioEl.volume = Number($('#volumen').value);
   if (auto) audioEl.play().catch(() => {});
-  videoEl.removeAttribute('data-id'); videoEl.removeAttribute('src'); videoEl.load();
+  videoEl.removeAttribute('data-id'); videoEl.removeAttribute('src'); videoEl.load(); imagenLista = false;
   if (estado.conVideo) cargarVideo(c);
   $('#tituloAhora').textContent = c.titulo;
   $('#tituloAhora').title = c.titulo;
@@ -1054,7 +1085,8 @@ function prepararSiguiente() {
   const sig = estado.cola[estado.pos + 1];
   if (!sig) return;
   prepararCanciones([sig]);
-  if (estado.conVideo && !sig.en_vivo) fetch(`/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
+  if (estado.conVideo && !sig.en_vivo)
+    fetch(imagenAparte(sig) ? `/api/imagen/${sig.id}` : `/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
 }
 
 // Eventos de ambos reproductores (solo cuenta el activo)
