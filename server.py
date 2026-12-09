@@ -179,6 +179,17 @@ def _bajar(vid, tipo, t):
         fixup="never" if tipo == "audio" else "detect_or_warn",
     )
     url = f"https://www.youtube.com/watch?v={vid}"
+    if tipo == "video" and not FFMPEG and ANDROID:
+        try:
+            _video_android(vid, url, opts, t)
+        except Exception as ex:
+            t.error = str(ex)
+        finally:
+            t.fin.set()
+            t.empezo.set()
+            with _en_curso_lock:
+                _en_curso.pop((vid, tipo), None)
+        return
     try:
         try:
             # Conexion "visionOS": YouTube no le pide esperar 5 s (la normal si). Mucho mas rapido.
@@ -204,6 +215,46 @@ def _bajar(vid, tipo, t):
         t.empezo.set()
         with _en_curso_lock:
             _en_curso.pop((vid, tipo), None)
+
+
+def _video_android(vid, url, opts, t):
+    """Celular (sin ffmpeg): baja la imagen en 720p y el audio por separado y Android los une
+    (MediaMuxer, sin volver a codificar). Si falla, la cancion sigue sonando como audio."""
+    final = CACHE / f"{vid}.video.mp4"
+    solo = CACHE / f"{vid}.vsolo.mp4"
+    son = CACHE / f"{vid}.vaudio.m4a"
+    tmp = CACHE / f"{vid}.vunir.tmp"
+    rapida = {"youtube": {"player_client": ["visionos"]}}
+    try:
+        with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
+                                   format="bv[vcodec^=avc1][height<=720][ext=mp4][protocol=https]"
+                                          "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
+            y.download([url])
+        if t.vivo:
+            _vivos.add(vid)
+            t.error = "en_vivo"
+            return
+        audio = _buscar_en_cache(vid, "audio")
+        if not audio or audio.suffix != ".m4a":
+            with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(son), extractor_args=rapida, format="ba[ext=m4a]")) as y:
+                y.download([url])
+            audio = son
+        from java import jclass  # Chaquopy: llama a Kotlin
+        jclass("io.github.lck1ng.musicafv.Unir").unir(str(solo), str(audio), str(tmp))
+        tmp.replace(final)
+    except Exception:
+        if t.vivo:
+            _vivos.add(vid)
+            t.error = "en_vivo"
+            return
+        raise
+    finally:
+        for f in (solo, son, tmp):
+            f.unlink(missing_ok=True)
+    t.archivo = _buscar_en_cache(vid, "video")
+    if not t.archivo:
+        t.error = "sin archivo"
+    _limpiar_cache()
 
 
 def _marcar_vivo(info, t):

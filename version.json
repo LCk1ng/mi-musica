@@ -1,4 +1,4 @@
 {
-  "version": "1.7.2",
-  "notas": "Nuevo: búsqueda por voz. Toca el micrófono y di el nombre de la canción, el artista o un pedazo de la letra."
+  "version": "1.7.3",
+  "notas": "Celular: ahora sí se ve el video (en 720p con sonido)."
 }
