@@ -104,6 +104,87 @@ def buscar():
     return jsonify([r for r in (_limpiar(e) for e in entradas) if r])
 
 
+_relacionados = {}   # id -> (hora, lista): se guardan 30 min
+
+
+def _recomendados_youtube(vid):
+    """Los videos que YouTube recomienda al lado (o debajo) del video, como en su pagina."""
+    cuerpo = {"context": {"client": {"clientName": "WEB", "clientVersion": "2.20251201.01.00", "hl": "es", "gl": "PE"}},
+              "videoId": vid}
+    req = urllib.request.Request(
+        "https://www.youtube.com/youtubei/v1/next?prettyPrint=false",
+        data=json.dumps(cuerpo).encode(),
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Origin": "https://www.youtube.com"},
+    )
+    datos = json.loads(urllib.request.urlopen(req, timeout=10).read())
+    out, vistos = [], {vid}
+
+    def texto(n):
+        return (n or {}).get("content") or ""
+
+    def recorrer(n):
+        if isinstance(n, dict):
+            l = n.get("lockupViewModel")
+            if l:
+                rid = l.get("contentId") or ""
+                if l.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO" and len(rid) == 11 and rid not in vistos:
+                    vistos.add(rid)
+                    meta = (l.get("metadata") or {}).get("lockupMetadataViewModel") or {}
+                    filas = (((meta.get("metadata") or {}).get("contentMetadataViewModel") or {}).get("metadataRows")) or []
+                    partes = [[texto(p.get("text")) for p in (f.get("metadataParts") or [])] for f in filas]
+                    insignias = []   # los textos sobre la miniatura: "4:03", "EN VIVO"...
+
+                    def buscar_insignias(m):
+                        if isinstance(m, dict):
+                            b = m.get("thumbnailBadgeViewModel")
+                            if isinstance(b, dict) and b.get("text"):
+                                insignias.append(b["text"])
+                            for v in m.values():
+                                buscar_insignias(v)
+                        elif isinstance(m, list):
+                            for v in m:
+                                buscar_insignias(v)
+
+                    buscar_insignias(l.get("contentImage"))
+                    dur = next((t for t in insignias if re.fullmatch(r"\d+(:\d\d){1,2}", t)), "")
+                    vivo = not dur and any(p in t.upper() for t in insignias for p in ("VIVO", "DIRECTO", "LIVE"))
+                    out.append({
+                        "id": rid,
+                        "titulo": texto(meta.get("title")) or "Sin titulo",
+                        "canal": (partes[0][0] if partes and partes[0] else ""),
+                        "detalle": " · ".join(partes[1]) if len(partes) > 1 else "",
+                        "duracion": _segundos(dur) if dur else 0,
+                        "miniatura": f"https://i.ytimg.com/vi/{rid}/mqdefault.jpg",
+                        "en_vivo": vivo,
+                    })
+                return
+            for v in n.values():
+                recorrer(v)
+        elif isinstance(n, list):
+            for v in n:
+                recorrer(v)
+
+    recorrer(((datos.get("contents") or {}).get("twoColumnWatchNextResults") or {}).get("secondaryResults") or {})
+    return out
+
+
+@app.get("/api/relacionados/<vid>")
+def relacionados(vid):
+    if not re.fullmatch(r"[\w-]{11}", vid):
+        abort(404)
+    guardado = _relacionados.get(vid)
+    if guardado and time.time() - guardado[0] < 1800:
+        return jsonify(guardado[1])
+    try:
+        lista = _recomendados_youtube(vid)
+    except Exception as ex:
+        return jsonify({"error": str(ex)[:200]}), 502
+    if len(_relacionados) > 200:
+        _relacionados.clear()
+    _relacionados[vid] = (time.time(), lista)
+    return jsonify(lista)
+
+
 TIPOS = {
     # tipo: (formato de yt-dlp, nombre del archivo, extensiones validas)
     "audio": ("bestaudio[ext=m4a]/bestaudio", "%(id)s.audio.%(ext)s", (".m4a", ".webm")),

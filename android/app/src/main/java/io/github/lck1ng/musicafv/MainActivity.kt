@@ -90,6 +90,17 @@ class MainActivity : Activity() {
 
         web.loadData(PANTALLA_CARGANDO, "text/html", "utf-8")
         esperarMotor()
+
+        // Botones de la pantalla bloqueada, la notificacion y los audifonos -> la pantalla de la app
+        MotorService.alControl = { accion, valor ->
+            runOnUiThread { web.evaluateJavascript("window.alControlMusica && window.alControlMusica('$accion', $valor)", null) }
+        }
+    }
+
+    override fun onDestroy() {
+        MotorService.alControl = null
+        MotorService.instancia?.sinPantalla()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -179,6 +190,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun marca(): String = Build.MANUFACTURER.lowercase()
 
         @JavascriptInterface fun androidVersion(): Int = Build.VERSION.SDK_INT
+
+        /** Lo que suena ahora (titulo, artista, portada, segundo, play/pausa) -> pantalla bloqueada y notificacion. */
+        @JavascriptInterface fun estadoMusica(json: String) { MotorService.instancia?.actualizar(json) }
 
         @JavascriptInterface fun version(): String =
             runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }.getOrDefault("")

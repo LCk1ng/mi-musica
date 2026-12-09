@@ -63,6 +63,21 @@
   .etiqueta { font-size:10px; font-weight:700; padding:2px 6px; border-radius:4px; margin-right:6px; vertical-align:1px; }
   .etiqueta.vivo { background:#ef444433; color:#fca5a5; }
   .etiqueta.audio { background:#8b5cf633; color:#c4b5fd; } .etiqueta.video { background:#ec489933; color:#f9a8d4; }
+  .auto-reco { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--suave); cursor:pointer; }
+  .auto-reco input { accent-color:var(--acento); width:16px; height:16px; }
+  #mRecos { display:none; }
+  html.movil #mRecos { display:block; margin-top:4px; }
+  #mRecos .cab { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  #mRecos .cab b { font-size:17px; }
+  #mRecos .vacio { padding:18px 10px; }
+  .reco { display:flex; gap:12px; padding:6px 0; align-items:flex-start; cursor:pointer; }
+  .reco .mini { position:relative; width:148px; aspect-ratio:16 / 9; flex:none; border-radius:10px; overflow:hidden; background:#26262f; }
+  .reco .mini img { width:100%; height:100%; object-fit:cover; display:block; }
+  .reco .mini span { position:absolute; right:5px; bottom:5px; background:#000c; color:#fff; font-size:11px; font-weight:600; padding:1px 5px; border-radius:4px; }
+  .reco .mini span.vivo { background:#dc2626; }
+  .reco .info { padding-top:2px; }
+  .reco .titulo { font-size:14px; line-height:1.3; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .reco .sub { margin-top:4px; }
   .herr { display:flex; gap:6px; align-items:center; padding:2px 8px 10px; flex-wrap:wrap; }
   .chip { padding:5px 12px; border-radius:999px; background:var(--panel); color:var(--suave); font-size:12px; }
   .chip.activo { background:var(--degradado); color:#fff; }
@@ -307,6 +322,41 @@
   html.llena #barraAct { display:none; }
   html.app-android #version { cursor:pointer; padding:10px 4px; margin:-10px -4px; text-decoration:underline dotted; text-underline-offset:3px; }
   #version.revisando { opacity:.5; }
+  /* ---- Opinar: comentarios, ideas y fallas ---- */
+  .b-opinar[hidden] { display:none !important; }
+  .b-opinar { margin-left:auto; display:flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:999px;
+    border:1px solid var(--borde); color:var(--suave); font-size:13px; }
+  .b-opinar:hover { color:var(--texto); border-color:#3a3a48; }
+  .b-opinar + .version { margin-left:0; }
+  html.movil .b-opinar { position:absolute; top:12px; right:64px; min-height:40px; padding:0 12px; border:0; }
+  html.movil .b-opinar span { font-size:13px; }
+  #dOpinar { width:min(520px, calc(100% - 24px)); max-height:calc(100dvh - 24px); padding:0; border:1px solid var(--borde); border-radius:20px;
+    background:#1f1f27; color:var(--texto); }
+  #dOpinar::backdrop { background:#000b; }
+  #fOpinar { display:flex; flex-direction:column; gap:14px; padding:22px 20px 20px; }
+  #fOpinar h2 { margin:0; font-size:19px; }
+  #fOpinar p { margin:0; color:var(--suave); font-size:14px; line-height:1.5; }
+  .op-tipos { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .op-tipos label { position:relative; }
+  .op-tipos input { position:absolute; opacity:0; }
+  .op-tipos span { display:flex; align-items:center; min-height:44px; padding:0 12px; border-radius:12px; background:#2b2b36; font-size:14px; cursor:pointer; }
+  .op-tipos input:checked + span { background:#b67cff33; box-shadow:inset 0 0 0 1.5px var(--acento); font-weight:600; }
+  .op-tipos input:focus-visible + span { outline:2px solid var(--acento); outline-offset:2px; }
+  .op-campo { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:600; }
+  .op-campo small { color:var(--suave); font-weight:400; }
+  .op-campo textarea, .op-campo input { font:inherit; font-weight:400; font-size:16px; color:var(--texto); background:#131318;
+    border:1px solid var(--borde); border-radius:12px; padding:10px 12px; resize:vertical; }
+  .op-campo input { min-height:44px; }
+  .op-check { display:flex; gap:10px; align-items:center; font-size:14px; color:var(--suave); min-height:44px; }
+  .op-check input { width:20px; height:20px; accent-color:var(--acento); }
+  .op-check[hidden] { display:none; }
+  .op-oculto { position:absolute; left:-9999px; }
+  #fOpinar .op-nota { font-size:12px; }
+  .op-botones { display:flex; gap:10px; justify-content:flex-end; }
+  .op-botones button { min-height:44px; padding:0 20px; border-radius:999px; font-weight:600; font-size:15px; }
+  #opCancelar { background:#2b2b36; }
+  #opEnviar { background:var(--degradado); color:#fff; }
+  #opEnviar:disabled { opacity:.6; }
   html.movil #barraAct button:disabled { opacity:.5; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
@@ -390,6 +440,7 @@
     <button type="button" id="bVoz" title="Buscar por voz" aria-label="Buscar por voz"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="btn-buscar">Buscar</button>
   </form>
+  <button type="button" class="b-opinar" id="bOpinar" title="Mandar un comentario, idea o falla"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Opinar</span></button>
   <span class="version" id="version"></span>
 </header>
 
@@ -400,6 +451,7 @@
       <button data-tab="cola">Cola</button>
       <button data-tab="favoritos">Favoritos</button>
       <button data-tab="descargas">⬇ Descargas</button>
+      <button data-tab="recomendados">✨ Para ti</button>
     </nav>
     <div id="lista"><div class="vacio">Busca algo arriba para empezar.<br>Sin anuncios. 🎧</div></div>
   </section>
@@ -474,6 +526,29 @@
   <button data-tipo="video">🎬 Video (MP4)</button>
 </div>
 <div id="toast"></div>
+<dialog id="dOpinar" aria-labelledby="opTitulo">
+  <form id="fOpinar" method="dialog">
+    <h2 id="opTitulo">Cuéntanos qué piensas</h2>
+    <p>Lo lee el creador de MusicaFV para arreglar fallas y agregar lo que pidan.</p>
+    <div class="op-tipos" role="radiogroup" aria-label="Tipo de comentario">
+      <label><input type="radio" name="tipo" value="Falla" checked><span>🐞 Algo falla</span></label>
+      <label><input type="radio" name="tipo" value="Idea"><span>💡 Agregar algo</span></label>
+      <label><input type="radio" name="tipo" value="Cambio"><span>✏️ Cambiar algo</span></label>
+      <label><input type="radio" name="tipo" value="Opinion"><span>⭐ Opinión</span></label>
+    </div>
+    <label class="op-campo">Tu mensaje
+      <textarea id="opMensaje" rows="5" maxlength="3000" required placeholder="Ej.: la letra de tal canción no sale / me gustaría que…"></textarea></label>
+    <label class="op-campo">Tu nombre o contacto <small>(opcional, por si quieres respuesta)</small>
+      <input id="opContacto" type="text" maxlength="120" autocomplete="off"></label>
+    <label class="op-check"><input type="checkbox" id="opCancion" checked> Incluir la canción que está sonando (ayuda a revisar fallas)</label>
+    <input type="checkbox" name="botcheck" id="opBot" class="op-oculto" tabindex="-1" aria-hidden="true">
+    <p class="op-nota">Se envía tu mensaje, la versión de la app y si usas PC o celular. Nada más.</p>
+    <div class="op-botones">
+      <button type="button" id="opCancelar">Cancelar</button>
+      <button type="submit" id="opEnviar">Enviar</button>
+    </div>
+  </form>
+</dialog>
 <div id="guiaBateria" role="dialog" aria-labelledby="guiaTitulo">
   <div class="hoja">
     <h2 id="guiaTitulo">Para que la música no se corte</h2>
@@ -514,6 +589,7 @@ const estado = {
   pos: Number(localStorage.getItem('pos') ?? -1),
   favoritos: JSON.parse(localStorage.getItem('favoritos') || '[]'),
   descargas: [],          // lo que ya está en tu PC
+  recomendados: [],       // videos parecidos a lo que suena (como en YouTube)
   trabajos: {},           // descargas en curso
   filtroDesc: 'todo',
   conVideo: localStorage.getItem('conVideo') !== 'no',
@@ -528,6 +604,12 @@ let calidad = Number(localStorage.getItem('calidad')) || 1080;   // celular: 108
 let activo = audioEl;      // el que suena ahora (audio o video)
 let quiereSonar = false;   // si el usuario quiere que esté sonando
 let arrastrando = false;
+// Recomendados (videos parecidos) y controles de la pantalla bloqueada del celular
+const recos = { id: '', lista: [], cargando: false, auto: localStorage.getItem('autoReco') !== 'no' };
+const limpiar = ({ id, titulo, canal, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, duracion, miniatura, en_vivo });
+let pintarRecos = () => { if (estado.tab === 'recomendados') pintar(); };
+const SISTEMA = APP_ANDROID && !!window.MusicaFVApp.estadoMusica;
+let avisoSistema = 0, esperandoDatos = false;
 
 function guardar() {
   localStorage.setItem('cola', JSON.stringify(estado.cola));
@@ -553,13 +635,16 @@ function pintar() {
     const msg = { resultados: 'Busca algo arriba para empezar.<br>Sin anuncios. 🎧',
       cola: 'La cola está vacía.<br>Toca ➕ en una canción para agregarla.',
       favoritos: 'Aún no tienes favoritos.<br>Toca ♡ en una canción para guardarla.',
-      descargas: 'Aún no descargaste nada.<br>Toca ⬇ en una canción que te guste.' };
+      descargas: 'Aún no descargaste nada.<br>Toca ⬇ en una canción que te guste.',
+      recomendados: recos.cargando ? 'Buscando videos parecidos…' : 'Pon una canción y aquí saldrán videos parecidos,<br>como en YouTube.' };
     lista.innerHTML = (estado.tab === 'descargas' ? '' : '') + `<div class="vacio">${msg[estado.tab]}</div>`;
     if (estado.tab === 'descargas') lista.prepend(herramientasDescargas());
+    if (estado.tab === 'recomendados') lista.prepend(interruptorAuto());
     return;
   }
   lista.innerHTML = '';
   if (estado.tab === 'descargas') lista.append(herramientasDescargas());
+  if (estado.tab === 'recomendados') { const h = document.createElement('div'); h.className = 'herr'; h.append(interruptorAuto()); lista.append(h); }
   items.forEach((c, i) => {
     const fila = document.createElement('div');
     fila.className = 'fila' + (actual() && actual().id === c.id ? ' sonando' : '');
@@ -609,6 +694,7 @@ function aviso(t) {
 }
 function tocarDesdeLista(i) {
   if (estado.tab === 'cola') { reproducir(i); return; }
+  if (estado.tab === 'recomendados') { tocarReco(itemsVisibles()[i]); return; }
   estado.cola = itemsVisibles().map(({ id, titulo, canal, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, duracion, miniatura, en_vivo }));
   reproducir(i);
 }
@@ -1214,13 +1300,19 @@ function reproducir(i, auto = true) {
   pintar();
   pintarBotonDescargar();
   if (letraAbierta) cargarLetra();
+  cargarRecos(c);
+  avisarSistema();
 }
 function siguiente() {
   if (!estado.cola.length) return;
   let i;
   if (estado.mezclar && estado.cola.length > 1) { do { i = Math.floor(Math.random() * estado.cola.length); } while (i === estado.pos); }
   else i = estado.pos + 1;
-  if (i >= estado.cola.length) { if (estado.repetir) i = 0; else { detenerTodo(); return; } }
+  if (i >= estado.cola.length) {
+    if (estado.repetir) i = 0;
+    else if (proximaReco()) { estado.cola.push(limpiar(proximaReco())); i = estado.cola.length - 1; }   // como YouTube: sigue con uno parecido
+    else { detenerTodo(); return; }
+  }
   reproducir(i);
 }
 function anterior() {
@@ -1252,7 +1344,7 @@ function prepararCanciones(lista) {
     body: JSON.stringify({ canciones: nuevas.map(({ id, titulo, canal, duracion }) => ({ id, titulo, canal, duracion, musica })) }) }).catch(() => {});
 }
 function prepararSiguiente() {
-  const sig = estado.cola[estado.pos + 1];
+  const sig = estado.cola[estado.pos + 1] || (!estado.repetir && proximaReco());
   if (!sig) return;
   prepararCanciones([sig]);
   if (estado.conVideo && !sig.en_vivo)
@@ -1521,7 +1613,7 @@ document.addEventListener('click', (e) => {
 
 // Teclado: Espacio = pausa, flechas = adelantar/atrasar, F = pantalla completa
 document.addEventListener('keydown', (e) => {
-  if (document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'search') return;
+  if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])') || $('#dOpinar').open) return;
   if (e.code === 'Escape' && llena) { salirLlena(); return; }
   if (e.code === 'Space') { e.preventDefault(); playPausa(); if (llena) mostrarCapa(); }
   else if (e.code === 'ArrowRight') { e.preventDefault(); llena ? (saltar(10, 'der'), mostrarCapa()) : (activo.currentTime += 10); }
@@ -1537,6 +1629,82 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('nexttrack', siguiente);
   navigator.mediaSession.setActionHandler('previoustrack', anterior);
   navigator.mediaSession.setActionHandler('seekto', (d) => { activo.currentTime = d.seekTime; });
+}
+
+/* ---------- Recomendados: videos parecidos, como debajo de los videos de YouTube ---------- */
+async function cargarRecos(c) {
+  if (recos.id === c.id) return;
+  recos.id = c.id; recos.lista = []; recos.cargando = true;
+  estado.recomendados = []; pintarRecos();
+  let lista = [];
+  try { const r = await (await fetch(`/api/relacionados/${c.id}`)).json(); if (Array.isArray(r)) lista = r; } catch {}
+  if (recos.id !== c.id) return;   // ya cambió de canción
+  recos.lista = estado.recomendados = lista; recos.cargando = false;
+  pintarRecos();
+  if (quiereSonar && estado.pos === estado.cola.length - 1) prepararSiguiente();
+}
+// El que sonará cuando se acabe la cola (si "Automático" está prendido)
+function proximaReco() {
+  const c = actual();
+  if (!recos.auto || !c || recos.id !== c.id) return null;
+  const enCola = new Set(estado.cola.map((x) => x.id));
+  return recos.lista.find((r) => !enCola.has(r.id) && !r.en_vivo) || null;
+}
+function tocarReco(c) {
+  if (!c) return;
+  estado.cola.splice(estado.pos + 1, 0, limpiar(c));
+  reproducir(estado.pos + 1);
+}
+function interruptorAuto() {
+  const l = document.createElement('label');
+  l.className = 'auto-reco';
+  l.title = 'Cuando se acabe la cola, sigue sonando un video parecido';
+  l.innerHTML = '<input type="checkbox"> Reproducción automática';
+  const ch = l.querySelector('input');
+  ch.checked = recos.auto;
+  ch.onchange = () => { recos.auto = ch.checked; localStorage.setItem('autoReco', ch.checked ? 'si' : 'no');
+    document.querySelectorAll('.auto-reco input').forEach((x) => x.checked = ch.checked); };
+  return l;
+}
+
+/* ---------- Celular: controles en la pantalla bloqueada, la notificación y los audífonos ---------- */
+function portadaDe(c) {
+  if (/googleusercontent|ggpht/.test(c.miniatura || '')) return c.miniatura.replace(/=w\d+-h\d+/, '=w544-h544');   // canción: carátula cuadrada
+  return `https://i.ytimg.com/vi/${c.id}/hqdefault.jpg`;
+}
+function avisarSistema() {
+  if (!SISTEMA) return;
+  clearTimeout(avisoSistema);
+  avisoSistema = setTimeout(() => {
+    const c = actual();
+    if (!c) return;
+    const d = activo.duration;
+    MusicaFVApp.estadoMusica(JSON.stringify({
+      titulo: c.titulo, artista: c.canal || '', portada: portadaDe(c), enVivo: !!c.en_vivo,
+      duracion: d && isFinite(d) ? d : (c.duracion || 0), posicion: activo.currentTime || 0,
+      sonando: quiereSonar && (!activo.paused || !!esperaImagen),
+      cargando: quiereSonar && (!!esperaImagen || esperandoDatos),
+    }));
+  }, 80);
+}
+if (SISTEMA) {
+  for (const el of [audioEl, videoEl]) for (const ev of ['play', 'playing', 'pause', 'waiting', 'seeked', 'loadedmetadata', 'ended'])
+    el.addEventListener(ev, () => {
+      if (el !== activo) return;
+      esperandoDatos = ev === 'waiting' || (ev !== 'playing' && ev !== 'pause' && esperandoDatos);
+      avisarSistema();
+    });
+  window.alControlMusica = (accion, valor) => {
+    const sonandoYa = !activo.paused || !!esperaImagen;
+    if (accion === 'play') { if (!sonandoYa) playPausa(); }
+    else if (accion === 'pause') { if (sonandoYa) playPausa(); }
+    else if (accion === 'sig') siguiente();
+    else if (accion === 'ant') anterior();
+    else if (accion === 'ir') activo.currentTime = valor / 1000;
+    else if (accion === 'mas10') activo.currentTime += 10;
+    else if (accion === 'menos10') activo.currentTime = Math.max(0, activo.currentTime - 10);
+    avisarSistema();
+  };
 }
 
 $('#formBuscar').onsubmit = async (e) => {
@@ -1575,6 +1743,53 @@ window.addEventListener('pywebviewready', async () => {
   revisarActualizacion();
   setInterval(revisarActualizacion, 60 * 1000);
 });
+
+/* ---------- Opinar: los comentarios llegan al correo del creador (Web3Forms, sin mostrar el correo) ---------- */
+let CLAVE_COMENTARIOS = '';   // clave publica de Web3Forms (solo sirve para ENVIAR a ese correo, no para leerlo)
+if (!CLAVE_COMENTARIOS) $('#bOpinar').hidden = true;   // se muestra cuando haya clave de Web3Forms
+$('#bOpinar').onclick = () => {
+  $('#opCancion').closest('label').hidden = !actual();
+  $('#dOpinar').showModal();
+  $('#opMensaje').focus();
+};
+$('#opCancelar').onclick = () => $('#dOpinar').close();
+$('#dOpinar').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });   // tocar afuera = cerrar
+$('#fOpinar').onsubmit = async (e) => {
+  e.preventDefault();
+  const mensaje = $('#opMensaje').value.trim();
+  if (!mensaje) { $('#opMensaje').focus(); return; }
+  if (!CLAVE_COMENTARIOS) { toast('Los comentarios todavía no están activados'); return; }
+  const tipo = $('#fOpinar').querySelector('input[name=tipo]:checked').value;
+  const c = actual();
+  const datos = {
+    access_key: CLAVE_COMENTARIOS,
+    subject: `MusicaFV · ${tipo}: ${mensaje.slice(0, 60)}`,
+    from_name: 'MusicaFV',
+    Tipo: tipo,
+    Mensaje: mensaje,
+    Contacto: $('#opContacto').value.trim() || '(no dejó)',
+    Version: $('#version').textContent || '?',
+    Equipo: APP_ANDROID ? 'Celular (app Android)' : document.documentElement.classList.contains('movil') ? 'Celular (navegador)' : 'PC',
+    botcheck: $('#opBot').checked,
+  };
+  if (c && $('#opCancion').checked) datos.Cancion = `${c.titulo} — ${c.canal || ''} (https://youtu.be/${c.id})`;
+  const b = $('#opEnviar');
+  b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const r = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(datos),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.success === false) throw new Error(j.message || r.status);
+    $('#dOpinar').close();
+    $('#opMensaje').value = '';
+    toast('✓ ¡Gracias! Tu comentario llegó');
+  } catch {
+    toast('No se pudo enviar: revisa tu internet y prueba otra vez');
+  } finally {
+    b.disabled = false; b.textContent = 'Enviar';
+  }
+};
 
 /* ---------- Actualizaciones en el celular (APK nueva desde GitHub) ---------- */
 if (APP_ANDROID && window.MusicaFVApp.buscarActualizacion) {
@@ -1838,13 +2053,39 @@ function montarMovil() {
     <div id="hEscenario"></div>
     <div id="mSeg" role="group" aria-label="Modo"><button data-v="1">${icono('video', 18)}Video</button><button data-v="0">${icono('audifonos', 18)}Solo audio</button></div>
     <div class="mTit"><div id="hInfo"></div><button id="mFav" aria-label="Favorito">${icono('corazon', 26)}</button></div>
-    <div id="hBarra"></div><div id="hControles"></div><div id="mTiles"></div>`;
+    <div id="hBarra"></div><div id="hControles"></div><div id="mTiles"></div>
+    <section id="mRecos" aria-label="A continuación"><div class="cab"><b>A continuación</b><span id="mAuto"></span></div><div class="lista"></div></section>`;
   document.body.append(repro);
   $('#hEscenario').replaceWith($('#escenario'));
   $('#hInfo').replaceWith($('.ahora .info'));
   $('#hBarra').replaceWith($('.barra'));
   $('#hControles').replaceWith($('.controles'));
   $('#mCerrar').onclick = cerrarArriba;
+  nav.querySelector('[data-tab="recomendados"]').remove();   // en el celular van debajo del video
+  $('#mAuto').replaceWith(interruptorAuto());
+  pintarRecos = function () {
+    const caja = $('#mRecos .lista');
+    caja.innerHTML = '';
+    if (!recos.lista.length) {
+      caja.innerHTML = `<div class="vacio">${recos.cargando ? 'Buscando videos parecidos…' : 'No hay recomendaciones (¿sin internet?)'}</div>`;
+      return;
+    }
+    for (const c of recos.lista) {
+      const f = document.createElement('div');
+      f.className = 'reco';
+      f.innerHTML = `<div class="mini"><img loading="lazy" alt=""><span></span></div><div class="info"><div class="titulo"></div><div class="sub"></div><div class="sub"></div></div>`;
+      f.querySelector('img').src = c.miniatura;
+      const et = f.querySelector('.mini span');
+      if (c.en_vivo) { et.textContent = 'EN VIVO'; et.className = 'vivo'; } else if (c.duracion) et.textContent = tiempo(c.duracion); else et.remove();
+      f.querySelector('.titulo').textContent = c.titulo;
+      const [s1, s2] = f.querySelectorAll('.sub');
+      s1.textContent = c.canal; s2.textContent = c.detalle || '';
+      f.onclick = () => { tocarReco(c); repro.scrollTo({ top: 0, behavior: 'smooth' }); };
+      f.append(boton('➕', 'Poner en la cola', () => { estado.cola.splice(estado.pos + 1, 0, limpiar(c)); guardar(); aviso('Sonará después de esta'); }));
+      caja.append(f);
+    }
+  };
+  pintarRecos();
   $('#mFav').onclick = () => { if (actual()) alternarFav(actual()); };
 
   const pintarSeg = () => $('#mSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('activo', (b.dataset.v === '1') === estado.conVideo));

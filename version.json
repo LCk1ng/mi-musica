@@ -1,5 +1,5 @@
 {
-  "version": "1.8.2",
-  "android": "v1.8.2-android-prueba13",
-  "notas": "Letras: encuentra más canciones (títulos raros, al revés, en vivo), ya no pone la letra de otra canción, y si no sale puedes buscarla a mano con otras palabras."
+  "version": "1.9.0",
+  "android": "v1.9.0-android-prueba14",
+  "notas": "Celular: controles de música en la pantalla bloqueada y la notificación (pausa, adelantar, saltar). Debajo del video salen videos recomendados como en YouTube, y al acabar la cola sigue con uno parecido."
 }
