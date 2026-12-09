@@ -101,6 +101,11 @@
   .linea.vacia { height:10px; }
   #lineas.simple .linea { font-size:18px; font-weight:500; color:#ffffffcc; cursor:default; margin:6px 0; }
   .letra-msg { color:var(--suave); text-align:center; margin-top:30vh; line-height:1.6; }
+  .letra-buscar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; max-width:420px; margin:18vh auto 0; }
+  #lineas > .linea ~ .letra-buscar { margin-top:40px; padding-top:20px; border-top:1px solid var(--borde); }
+  .letra-buscar p { width:100%; color:var(--suave); font-size:14px; line-height:1.5; margin:0; }
+  .letra-buscar input { flex:1 1 200px; min-height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--borde); background:#0006; color:var(--texto); font-size:16px; }
+  .letra-buscar button { min-height:44px; padding:0 18px; border-radius:12px; background:var(--acento); color:#131318; font-weight:700; }
 
   /* Menús y paneles flotantes */
   .menu { position:fixed; z-index:40; display:none; flex-direction:column; min-width:210px; padding:6px;
@@ -636,9 +641,9 @@ function alternarLetra() {
 function parsearLRC(txt) {
   const out = [];
   for (const fila of txt.split(/\r?\n/)) {
-    const marcas = [...fila.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-    const texto = fila.replace(/\[[^\]]*\]/g, '').trim();
-    for (const m of marcas) out.push({ t: Number(m[1]) * 60 + Number(m[2]), texto });
+    const marcas = [...fila.matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g)];
+    const texto = fila.replace(/\[[^\]]*\]|<\d+:\d+(?:[.:]\d+)?>/g, '').replace(/\s+/g, ' ').trim();
+    for (const m of marcas) out.push({ t: Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number('0.' + m[3]) : 0), texto });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -647,29 +652,54 @@ const desfases = JSON.parse(localStorage.getItem('desfases') || '{}');   // ajus
 const claveDesfase = () => actual() ? actual().id + (enVersionMusica() ? ':m' : '') : '';
 const desfase = () => (actual() && desfases[claveDesfase()]) || 0;
 
-async function cargarLetra() {
+// Cajita para buscar la letra con otras palabras (cuando no sale o sale otra canción)
+function cajaBuscarLetra(c, mensaje) {
+  const f = document.createElement('form');
+  f.className = 'letra-buscar';
+  const p = document.createElement('p'); p.textContent = mensaje;
+  const i = document.createElement('input');
+  i.type = 'search'; i.placeholder = 'Artista y canción'; i.setAttribute('aria-label', 'Buscar la letra');
+  i.value = `${c.titulo}`.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\b(official|oficial|video|lyrics?|letra|audio|hd|4k)\b/gi, ' ').replace(/[^\p{L}\p{N}\s'&-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const b = document.createElement('button'); b.type = 'submit'; b.textContent = 'Buscar letra';
+  f.append(p, i, b);
+  f.onsubmit = (e) => { e.preventDefault(); const t = i.value.trim(); if (t) { i.blur(); cargarLetra(t); } };
+  return f;
+}
+async function cargarLetra(buscar = '') {
   const c = actual(), caja = $('#lineas');
   if (!c) {
     lineas = []; lineaActual = -1; modoSimple = false; letraDe = null; caja.className = '';
     caja.innerHTML = '<div class="letra-msg">Pon una canción para ver su letra 🎤</div>'; $('#letraTitulo').textContent = '';
     pintarDesfase(); return;
   }
-  if (letraDe === c.id && caja.dataset.listo) { sincronizarLetra(true); return; }   // ya está: solo ponerse al día
-  lineas = []; lineaActual = -1; modoSimple = false; caja.className = '';
-  letraDe = c.id; delete caja.dataset.listo;
-  $('#letraTitulo').innerHTML = '';
-  pintarDesfase();
-  caja.innerHTML = '<div class="letra-msg">Buscando la letra…</div>';
+  if (!buscar && letraDe === c.id && caja.dataset.listo) { sincronizarLetra(true); return; }   // ya está: solo ponerse al día
+  letraDe = c.id;
+  if (buscar) toast('Buscando la letra…');
+  else {
+    lineas = []; lineaActual = -1; modoSimple = false; caja.className = '';
+    delete caja.dataset.listo;
+    $('#letraTitulo').innerHTML = '';
+    pintarDesfase();
+    caja.innerHTML = '<div class="letra-msg">Buscando la letra…</div>';
+  }
   let d = {};
   try {
     const q = new URLSearchParams({ titulo: c.titulo, canal: c.canal || '', duracion: c.duracion || 0 });
-    d = await (await fetch(`/api/letra/${c.id}?${q}`)).json();
-  } catch {}
-  if (letraDe !== c.id) return;          // cambió de canción mientras buscaba
-  if (d.cancion) $('#letraTitulo').innerHTML = `<b></b> · <span></span>`, $('#letraTitulo b').textContent = d.cancion, $('#letraTitulo span').textContent = d.artista;
+    if (buscar) q.set('buscar', buscar);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+    d = await (await fetch(`/api/letra/${c.id}?${q}`, { signal: ctl.signal })).json();
+    clearTimeout(t);
+  } catch { d = { error: true }; }
+  if (letraDe !== c.id || actual() !== c) return;          // cambió de canción mientras buscaba
+  if (buscar && (d.nada || d.error)) { toast(d.error ? 'No hay internet para buscar la letra' : `No encontré "${buscar}": prueba con otras palabras`); return; }
+  lineas = []; lineaActual = -1; modoSimple = false; caja.className = '';
+  $('#letraTitulo').innerHTML = '';
+  if (d.cancion && (d.sincronizada || d.simple)) $('#letraTitulo').innerHTML = `<b></b> · <span></span>`, $('#letraTitulo b').textContent = d.cancion, $('#letraTitulo span').textContent = d.artista;
   caja.innerHTML = '';
   if (d.sincronizada) {
-    lineas = parsearLRC(d.sincronizada);
+    lineas = parsearLRC(d.sincronizada).filter((l, i, a) => i === 0 || l.texto || a[i - 1].texto);   // sin ♪ repetidos
+  }
+  if (lineas.length) {
     for (const l of lineas) {
       l.el = document.createElement('div');
       l.el.className = 'linea' + (l.texto ? '' : ' vacia');
@@ -678,20 +708,24 @@ async function cargarLetra() {
       caja.append(l.el);
     }
     caja.scrollTop = 0;
-  } else if (d.simple) {
+  } else if (d.simple || d.sincronizada) {
     modoSimple = true;
     caja.className = 'simple';
     const nota = document.createElement('div');
     nota.className = 'letra-msg'; nota.style.marginTop = '0';
     nota.textContent = 'Esta letra no trae tiempos: baja sola de forma aproximada.';
     caja.append(nota);
-    for (const t of d.simple.split(/\r?\n/)) {
-      const el = document.createElement('div'); el.className = 'linea'; el.textContent = t || ' '; caja.append(el);
+    const texto = d.simple || d.sincronizada.replace(/\[[^\]]*\]/g, '');
+    for (const t of texto.split(/\r?\n/)) {
+      const el = document.createElement('div'); el.className = 'linea'; el.textContent = t.trim() || ' '; caja.append(el);
     }
+  } else if (d.error) {
+    caja.innerHTML = '<div class="letra-msg">No hay internet para buscar la letra.</div>';
+    letraDe = null;   // se vuelve a intentar la próxima vez
   } else {
-    caja.innerHTML = `<div class="letra-msg">${d.error ? 'No hay internet para buscar la letra.' : 'No encontré la letra de esta canción 😕'}</div>`;
-    if (d.error) letraDe = null;
+    caja.append(cajaBuscarLetra(c, 'No encontré la letra de esta canción 😕 Escribe el artista y la canción:'));
   }
+  if (caja.childElementCount && (lineas.length || modoSimple)) caja.append(cajaBuscarLetra(c, '¿No es la letra correcta? Búscala con otras palabras:'));
   caja.dataset.listo = '1';
   pintarDesfase();
   sincronizarLetra(true);

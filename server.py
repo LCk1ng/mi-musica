@@ -995,39 +995,111 @@ def version_musica(vid):
 # ------------------------------------------------------------------
 LETRAS = DATOS / "letras"
 _RUIDO = re.compile(
-    r"\b(official|oficial|music|video|videoclip|lyrics?|letra|audio|visuali[sz]er|hd|hq|4k|remaster(ed)?|"
-    r"en vivo|live|mv|clip)\b",
+    r"\b(official|oficial|music|video|videoclip|lyrics?|letras?|con letra|audio|visuali[sz]er|hd|hq|4k|remaster(ed)?|"
+    r"en vivo|live|mv|clip|karaoke|cover|ac[uú]stico|acoustic|version|versi[oó]n|estreno|exclusivo|records?|"
+    r"(19|20)\d\d)\b",
     re.I,
 )
 
 
+def _limpiar_titulo(t):
+    t = re.sub(r"\(.*?\)|\[.*?\]|【.*?】|\{.*?\}|#\S+", " ", t)
+    t = re.sub(r"\s(ft\.?|feat\.?|featuring|con)\s.*?(?=\s[-–—|/]\s|$)", " ", t, flags=re.I)
+    t = re.sub(r"[^\w\s'&,.:!?¿¡\-–—|/]", " ", t)  # emojis y simbolos
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def _separar_titulo(titulo, canal):
-    t = re.sub(r"\(.*?\)|\[.*?\]|【.*?】|\{.*?\}", " ", titulo)
-    t = re.sub(r"\s(ft\.?|feat\.?|featuring)\s.*$", " ", t, flags=re.I)
-    partes = [p.strip() for p in re.split(r"\s[-–—|]\s", t) if p.strip()]
+    t = _limpiar_titulo(titulo)
+    partes = [p.strip(" -|\"'") for p in re.split(r"\s[-–—|/]\s|\s[-–—]|[-–—]\s|\s\|\s?|\|", t) if p.strip(" -|\"'")]
+    partes = [p for p in (re.sub(r"\s+", " ", _RUIDO.sub(" ", p)).strip(" -|\"'.,") for p in partes) if p]
+    canal_limpio = re.sub(r"\s*-\s*Topic$|VEVO$|\s*Official$|\s*Oficial$", "", canal or "", flags=re.I).strip()
     if len(partes) >= 2:
         artista, cancion = partes[0], partes[1]
     else:
-        artista = re.sub(r"\s*-\s*Topic$|VEVO$|\s*Official$", "", canal or "", flags=re.I).strip()
+        artista = canal_limpio
         cancion = partes[0] if partes else t
-    cancion = re.sub(r"\s+", " ", _RUIDO.sub(" ", cancion)).strip(" -|\"'")
-    artista = re.split(r"\s(x|&|,|y)\s", artista, maxsplit=1)[0].strip()
+    artista = re.split(r"\s(x|&|,|y|and)\s|,", artista, maxsplit=1)[0].strip()
     return artista, cancion
 
 
-def _lrclib(params):
+def _palabras(t):
+    import unicodedata
+
+    t = unicodedata.normalize("NFKD", (t or "").lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    return {w for w in re.findall(r"[a-z0-9]+", t) if len(w) > 1}
+
+
+def _lrclib(params, timeout=10):
     url = "https://lrclib.net/api/search?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "MusicaFV/1.3"})
-    return json.loads(urllib.request.urlopen(req, timeout=12).read())
+    req = urllib.request.Request(url, headers={"User-Agent": "MusicaFV (https://github.com/LCk1ng/mi-musica)"})
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read())
 
 
-def _elegir_letra(resultados, duracion):
+def _elegir_letra(resultados, duracion, titulo=""):
+    """La mejor: que el nombre de la cancion aparezca en el titulo del video, con tiempos y de duracion parecida."""
+    palabras_titulo = _palabras(titulo)
+
+    def coincide(r):
+        nombre = _palabras(r.get("trackName"))
+        if not nombre or not palabras_titulo:
+            return 1.0
+        return len(nombre & palabras_titulo) / len(nombre)
+
+    def delta(r):
+        return abs((r.get("duration") or 0) - duracion) if duracion and r.get("duration") else 0
+
+    def mismo_artista(r):
+        return bool(_palabras(r.get("artistName")) & palabras_titulo) or not palabras_titulo
+
     def puntaje(r):
-        d = abs((r.get("duration") or 0) - duracion) if duracion else 0
-        return (0 if r.get("syncedLyrics") else 1, d if d <= 15 else 100 + d)
+        d = delta(r)
+        return (0 if mismo_artista(r) else 1, 0 if r.get("syncedLyrics") else 1, round(-coincide(r), 1), d if d <= 20 else 100 + d)
 
-    buenos = [r for r in resultados if r.get("syncedLyrics") or r.get("plainLyrics")]
+    buenos = [r for r in resultados if (r.get("syncedLyrics") or r.get("plainLyrics")) and not r.get("instrumental")]
+    buenos = [r for r in buenos if coincide(r) >= 0.5]  # otra cancion que solo se parece: no sirve
+    # dura muy distinto = es otra cancion (o un mix): fuera. Otro artista solo si dura casi igual
+    buenos = [r for r in buenos if delta(r) <= max(60, 0.3 * duracion)]
+    buenos = [r for r in buenos if mismo_artista(r) or delta(r) <= 3]
     return min(buenos, key=puntaje) if buenos else None
+
+
+def _buscar_letra(titulo, canal, duracion, texto=""):
+    """Prueba varias formas de buscar (como esta, al reves, solo la cancion, el titulo entero)."""
+    artista, cancion = _separar_titulo(titulo, canal)
+    intentos = []
+    if texto:
+        intentos.append({"q": texto})
+        referencia = texto
+    else:
+        referencia = f"{titulo} {canal}"
+        if artista and cancion:
+            intentos.append({"track_name": cancion, "artist_name": artista})
+            otro = re.split(r"\s(x|&|,|y|and)\s|,", cancion, maxsplit=1)[0].strip()
+            intentos.append({"track_name": artista, "artist_name": otro})  # "Cancion - Artista"
+        intentos.append({"q": f"{artista} {cancion}".strip()})
+        intentos.append({"q": cancion})
+        if artista and artista.lower() not in (canal or "").lower():
+            intentos.append({"q": artista})  # a veces el "artista" es en realidad la cancion
+        corto = " ".join(cancion.split()[:4])
+        if corto != cancion:
+            intentos.append({"q": f"{artista} {corto}".strip()})
+        limpio = re.sub(r"\s+", " ", _RUIDO.sub(" ", _limpiar_titulo(titulo))).strip()
+        if limpio and limpio.lower() != cancion.lower():
+            intentos.append({"q": limpio})
+    elegida, fallos = None, 0
+    for params in intentos:
+        try:
+            candidata = _elegir_letra(_lrclib(params), duracion, referencia)
+        except Exception:
+            fallos += 1
+            continue
+        if candidata and (not elegida or (candidata.get("syncedLyrics") and not elegida.get("syncedLyrics"))):
+            elegida = candidata
+        if elegida and elegida.get("syncedLyrics"):
+            break  # con tiempos: listo; si no, se sigue buscando una mejor
+    return elegida, artista, cancion, fallos == len(intentos)
 
 
 @app.get("/api/letra/<vid>")
@@ -1036,32 +1108,30 @@ def letra(vid):
         abort(404)
     LETRAS.mkdir(parents=True, exist_ok=True)
     guardada = LETRAS / f"{vid}.json"
-    if guardada.exists():
-        return send_file(guardada, mimetype="application/json")
+    texto = request.args.get("buscar", "").strip()[:150]
+    if guardada.exists() and not texto:
+        try:
+            viejo = json.loads(guardada.read_text(encoding="utf-8"))
+            # "No encontre" se vuelve a intentar despues de 1 dia (LRCLIB suma letras todos los dias)
+            if viejo.get("sincronizada") or viejo.get("simple") or time.time() - guardada.stat().st_mtime < 86400:
+                return jsonify(viejo)
+        except Exception:
+            pass
     titulo = request.args.get("titulo", "")
     canal = request.args.get("canal", "")
     duracion = float(request.args.get("duracion") or 0)
-    artista, cancion = _separar_titulo(titulo, canal)
-    elegida = None
-    try:
-        intentos = []
-        if artista and cancion:
-            intentos.append({"track_name": cancion, "artist_name": artista})
-        intentos.append({"q": f"{artista} {cancion}".strip()})
-        intentos.append({"q": cancion})
-        for params in intentos:
-            candidata = _elegir_letra(_lrclib(params), duracion)
-            if candidata and (not elegida or (candidata.get("syncedLyrics") and not elegida.get("syncedLyrics"))):
-                elegida = candidata
-            if elegida and elegida.get("syncedLyrics"):
-                break  # con tiempos: listo; si no, se sigue buscando una mejor
-    except Exception:
+    # buscada a mano: puede ser otra version (en vivo, mas larga): no se descarta por la duracion
+    elegida, artista, cancion, sin_internet = _buscar_letra(titulo, canal, 0 if texto else duracion, texto)
+    if sin_internet:
         return jsonify({"error": "sin conexion"})  # no se guarda: se reintenta luego
+    if texto and not elegida:
+        return jsonify({"nada": True, "buscado": texto})  # busqueda a mano sin suerte: no borra la que habia
     datos = {
         "sincronizada": (elegida or {}).get("syncedLyrics") or "",
         "simple": (elegida or {}).get("plainLyrics") or "",
         "cancion": (elegida or {}).get("trackName") or cancion,
         "artista": (elegida or {}).get("artistName") or artista,
+        "duracion": (elegida or {}).get("duration") or 0,
     }
     guardada.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
     return jsonify(datos)

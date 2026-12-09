@@ -1,5 +1,5 @@
 {
-  "version": "1.8.1",
-  "android": "v1.8.0-android-prueba12",
-  "notas": "PC: la pantalla completa ahora es como YouTube (controles encima, elegir calidad hasta 8K, clic = pausa, doble clic o Esc = salir, flechas = ±10 s)."
+  "version": "1.8.2",
+  "android": "v1.8.2-android-prueba13",
+  "notas": "Letras: encuentra más canciones (títulos raros, al revés, en vivo), ya no pone la letra de otra canción, y si no sale puedes buscarla a mano con otras palabras."
 }
