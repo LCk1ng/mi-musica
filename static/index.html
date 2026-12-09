@@ -515,6 +515,7 @@ const estado = {
 };
 let imagenLista = false;  // celular: la imagen del video (sin sonido) ya se puede ver
 let llena = false;        // celular: video en pantalla completa
+let esperaImagen = 0;   // el sonido se pausó solo porque la imagen se está cargando (como YouTube)
 let calidad = Number(localStorage.getItem('calidad')) || 1080;   // celular: 1080, 720, 480 o 360
 let activo = audioEl;      // el que suena ahora (audio o video)
 let quiereSonar = false;   // si el usuario quiere que esté sonando
@@ -1034,13 +1035,68 @@ function cargarVideo(c) {
   videoEl.load();
 }
 // La imagen copia lo que hace el sonido: play, pausa y el segundo exacto
-function seguirAudio() {
+function seguirAudio(e) {
   if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo) return;
+  if (esperaImagen) return;
   if (audioEl.paused) { if (!videoEl.paused) videoEl.pause(); }
   else if (videoEl.paused) videoEl.play().catch(() => {});
-  if (!videoEl.seeking && Math.abs(videoEl.currentTime - audioEl.currentTime) > 0.35) videoEl.currentTime = audioEl.currentTime;
+  const desfase = videoEl.currentTime - audioEl.currentTime;
+  if (videoEl.seeking) return;
+  const pedido = e && e.type === 'seeked';
+  if (pedido || Math.abs(desfase) > 1.5) {
+    if (!pedido) anotarTraba(1);   // la imagen se quedó atrás sola: el celular o el internet no alcanzan
+    videoEl.playbackRate = 1; videoEl.currentTime = audioEl.currentTime;
+  }
+  // Desfase chico: la imagen se acelera o frena un poquito en vez de saltar (no se traba)
+  else videoEl.playbackRate = Math.abs(desfase) < 0.1 ? 1 : desfase < 0 ? 1.08 : 0.92;
 }
 for (const ev of ['play', 'pause', 'seeked', 'timeupdate']) audioEl.addEventListener(ev, seguirAudio);
+// Si la imagen se traba seguido en 2K/4K/8K, se baja sola un escalón (como YouTube en "Automática")
+let trabas = [], avisoTraba = false;
+function anotarTraba(peso) {
+  const ahora = Date.now();
+  trabas = trabas.filter((t) => ahora - t < 15000);
+  for (let i = 0; i < peso; i++) trabas.push(ahora);
+  if (trabas.length < 3) return;
+  trabas = [];
+  const c = actual();
+  if (!c || !videoEl.dataset.aparte) return;
+  const ahoraH = videoEl.videoHeight ? Math.min(videoEl.videoHeight, videoEl.videoWidth || 1e9) : calidad;
+  if (ahoraH > 1080) {
+    const nueva = [2160, 1440, 1080].find((h) => h < ahoraH);
+    calidad = nueva; localStorage.setItem('calidad', nueva);
+    toast(`${nombreCalidad(ahoraH).trim()} se traba en este celular o internet: bajé a ${nombreCalidad(nueva).trim()}`);
+    videoEl.removeAttribute('data-id'); cargarVideo(c);
+  } else if (!avisoTraba) {
+    avisoTraba = true;
+    toast('El video se está trabando: prueba una calidad más baja en ⚙');
+  }
+}
+// Cada 4 s: ¿cuántas imágenes por segundo se ven de verdad? Si son muy pocas, el celular no alcanza
+let cuadrosAntes = null;
+setInterval(() => {
+  const ok = videoEl.dataset.aparte && imagenLista && estado.conVideo && !videoEl.paused && !videoEl.seeking
+    && document.visibilityState === 'visible' && videoEl.getVideoPlaybackQuality;
+  if (!ok) { cuadrosAntes = null; return; }
+  const ahora = { n: videoEl.getVideoPlaybackQuality().totalVideoFrames, t: performance.now(), id: videoEl.dataset.id };
+  if (cuadrosAntes && cuadrosAntes.id === ahora.id && ahora.n >= cuadrosAntes.n) {
+    const fps = (ahora.n - cuadrosAntes.n) / ((ahora.t - cuadrosAntes.t) / 1000);
+    if (fps < 15) anotarTraba(calidad > 1080 ? 3 : 1);
+  }
+  cuadrosAntes = ahora;
+}, 4000);
+function soltarSonido() {
+  if (!esperaImagen) return;
+  clearTimeout(esperaImagen); esperaImagen = 0;
+  if (quiereSonar) audioEl.play().catch(() => {});
+}
+videoEl.addEventListener('waiting', () => {
+  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo || activo !== audioEl || audioEl.paused || esperaImagen) return;
+  audioEl.pause();
+  $('#bPlay').textContent = '⏳';
+  esperaImagen = setTimeout(() => { soltarSonido(); anotarTraba(3); }, 8000);   // si tarda demasiado, el sonido sigue igual
+});
+videoEl.addEventListener('playing', soltarSonido);
 videoEl.addEventListener('canplay', () => {
   $('#avisoVideo').style.display = 'none';
   if (!estado.conVideo || !actual() || videoEl.dataset.id !== actual().id) return;
@@ -1048,6 +1104,14 @@ videoEl.addEventListener('canplay', () => {
   else hacerActivo(videoEl);
 });
 videoEl.addEventListener('error', () => {
+  soltarSonido();
+  const c = actual();
+  if (videoEl.dataset.aparte && c && calidad > 1080 && estado.conVideo) {
+    calidad = 1080; localStorage.setItem('calidad', 1080);
+    toast('Tu celular no pudo con esa calidad: volví a 1080p');
+    videoEl.removeAttribute('data-id'); cargarVideo(c);
+    return;
+  }
   $('#avisoVideo').style.display = 'none';
   imagenLista = false;
   if (activo === videoEl) hacerActivo(audioEl);
@@ -1087,6 +1151,7 @@ function reproducir(i, auto = true) {
   estado.pos = i; guardar();
   const c = actual();
   quiereSonar = auto;
+  clearTimeout(esperaImagen); esperaImagen = 0; videoEl.playbackRate = 1;
   videoEl.pause(); audioEl.pause();
   activo = audioEl;
   ponerAudio(c, !estado.conVideo);       // en "Solo audio" suena la canción sin relleno
@@ -1126,6 +1191,10 @@ function anterior() {
   reproducir(Math.max(0, estado.pos - 1));
 }
 function playPausa() {
+  if (esperaImagen) {   // estaba esperando a la imagen: el usuario quiere pausar
+    clearTimeout(esperaImagen); esperaImagen = 0; quiereSonar = false; videoEl.pause();
+    $('#bPlay').textContent = '▶'; pintarCapa(); return;
+  }
   if (!activo.src && actual()) { reproducir(estado.pos); return; }
   if (activo.paused) { quiereSonar = true; activo.play().catch(() => {}); }
   else { quiereSonar = false; activo.pause(); }
@@ -1157,7 +1226,7 @@ function prepararSiguiente() {
 for (const el of [audioEl, videoEl]) {
   el.addEventListener('playing', () => { if (el === activo) { $('#bPlay').textContent = '⏸'; prepararSiguiente(); } });
   el.addEventListener('waiting', () => { if (el === activo) $('#bPlay').textContent = '⏳'; });
-  el.addEventListener('pause', () => { if (el === activo) $('#bPlay').textContent = '▶'; });
+  el.addEventListener('pause', () => { if (el === activo) $('#bPlay').textContent = esperaImagen ? '⏳' : '▶'; });
   el.addEventListener('ended', () => {
     if (el !== activo) return;
     if (dormir.alTerminar) { apagarDormir(); toast('😴 Buenas noches'); detenerTodo(); return; }
@@ -1221,6 +1290,7 @@ $('#bModo').onclick = () => {
   if (!c) return;
   if (estado.conVideo) cargarVideo(c);
   else {
+    soltarSonido();
     $('#avisoVideo').style.display = 'none';
     // Pasar a la canción sin relleno, más o menos en el mismo punto
     const t = activo.currentTime, sonaba = !activo.paused;
@@ -1249,29 +1319,42 @@ videoEl.ondblclick = pantallaCompleta;
 videoEl.onclick = playPausa;
 
 /* ---------- Celular: calidad del video y pantalla completa como YouTube ---------- */
-const CALIDADES = [1080, 720, 480, 360];
+const CALIDADES = [1080, 720, 480, 360];   // si no se pudo preguntar cuáles tiene el video
+const nombreCalidad = (h) => `${h}p` + ({ 4320: ' 8K', 2160: ' 4K', 1440: ' 2K', 1080: ' HD' }[h] || '');
 const ICO_PLAY = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const ICO_PAUSA = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 const urlImagen = (id) => `/api/imagen/${id}?h=${calidad}`;
-const etiquetaCalidad = () => (videoEl.videoHeight ? Math.min(videoEl.videoHeight, videoEl.videoWidth || 1e9) : calidad) + 'p';
+const etiquetaCalidad = () => nombreCalidad(videoEl.videoHeight ? Math.min(videoEl.videoHeight, videoEl.videoWidth || 1e9) : calidad).replace('  ', ' ');
 function pintarCalidad() {
   const t = '⚙ ' + etiquetaCalidad();
   $('#bCalidad').textContent = t; $('#vCalidad').textContent = t;
 }
 videoEl.addEventListener('loadedmetadata', pintarCalidad);
-function abrirMenuCalidad(e) {
+async function abrirMenuCalidad(e) {
   e.stopPropagation();
   const m = $('#vMenuCal'), c = actual();
   if (m.classList.contains('abierto')) { m.classList.remove('abierto'); return; }
   m.innerHTML = '<b>Calidad del video</b>';
+  m.classList.add('abierto');
+  clearTimeout(capaT);
   if (c && imagenAparte(c)) {
-    for (const h of CALIDADES) {
+    let lista = [];
+    try { lista = await (await fetch(`/api/calidades/${c.id}`)).json(); } catch {}
+    if (!lista.length) lista = CALIDADES;
+    const elegida = lista.find((h) => h <= calidad) ?? lista[lista.length - 1];
+    for (const h of lista) {
       const b = document.createElement('button');
-      b.className = h === calidad ? 'activo' : '';
-      b.textContent = `${h}p` + (h === 1080 ? '  HD' : h === 360 ? '  (ahorra datos)' : '') + (h === calidad ? '  ✓' : '');
+      b.className = h === elegida ? 'activo' : '';
+      b.textContent = nombreCalidad(h) + (h === elegida ? '  ✓' : '');
       b.onclick = (ev) => { ev.stopPropagation(); cambiarCalidad(h); };
       m.append(b);
     }
+    if (lista[0] > 1080) {
+      const p = document.createElement('p');
+      p.textContent = '2K, 4K y 8K necesitan internet rápido y gastan muchos datos. Si tu celular no puede, vuelve solo a 1080p.';
+      m.append(p);
+    }
+    return;
   } else {
     const p = document.createElement('p');
     p.textContent = c && bajado(c.id, 'video') ? `Este video ya está descargado en ${etiquetaCalidad()}.` : `Calidad actual: ${etiquetaCalidad()}.`;

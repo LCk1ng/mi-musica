@@ -1,4 +1,4 @@
 {
-  "version": "1.7.8",
-  "notas": "Celular: pantalla completa que se gira sola, controles como YouTube (doble toque = ±10 s, barra para adelantar) y elegir calidad del video (1080p a 360p)."
+  "version": "1.7.9",
+  "notas": "Celular: todas las calidades de cada video (hasta 4K y 8K) y adelantar sin trabarse: la imagen se pide a YouTube por pedazos. Si tu celular no alcanza, baja la calidad solo."
 }

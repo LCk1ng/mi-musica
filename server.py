@@ -115,15 +115,6 @@ TIPOS = {
         (".mp4",),
     ),
 }
-# Celular: solo la imagen (sin sonido), para verla MIENTRAS baja; el sonido va por "audio".
-# Una por calidad que el usuario puede elegir: "imagen1080", "imagen720", ...
-CALIDADES = (1080, 720, 480, 360)
-for _h in CALIDADES:
-    TIPOS[f"imagen{_h}"] = (
-        f"bv[vcodec^=avc1][height<={_h}][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4][protocol=https]",
-        f"%(id)s.imagen{_h}.%(ext)s",
-        (".mp4",),
-    )
 MIMES = {".m4a": "audio/mp4", ".webm": "audio/webm", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
 
 
@@ -156,6 +147,8 @@ class _Trabajo:
         self.archivo = None               # archivo terminado
         self.error = None
         self.vivo = False                 # es una transmision en vivo: no se baja, se transmite
+        self.url = None                   # direccion en YouTube de lo que se baja (para saltar adelante)
+        self.cabeceras = {}
 
 
 _en_curso = {}
@@ -168,8 +161,11 @@ def _bajar(vid, tipo, t):
     formato, nombre, _ = TIPOS[tipo]
 
     def avance(d):
-        if d.get("status") == "downloading" and (tipo == "audio" or tipo.startswith("imagen")):
+        if d.get("status") == "downloading" and tipo == "audio":
             t.tmp = d.get("tmpfilename") or d.get("filename")
+            fi = d.get("info_dict") or {}
+            if fi.get("url") and not t.url:
+                t.url, t.cabeceras = fi["url"], dict(fi.get("http_headers") or {})
             t.total = d.get("total_bytes") or 0   # solo si YouTube da el tamanio exacto
             if t.total and (d.get("downloaded_bytes") or 0) >= 96 * 1024:
                 t.empezo.set()
@@ -185,7 +181,7 @@ def _bajar(vid, tipo, t):
         # Una transmision EN VIVO nunca termina de bajar: no se baja (se transmite con /api/vivo)
         match_filter=lambda info, *, incomplete=False: _marcar_vivo(info, t),
         # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
-        fixup="never" if tipo == "audio" or tipo.startswith("imagen") else "detect_or_warn",
+        fixup="never" if tipo == "audio" else "detect_or_warn",
     )
     url = f"https://www.youtube.com/watch?v={vid}"
     if tipo == "video" and not FFMPEG and ANDROID:
@@ -235,14 +231,10 @@ def _video_android(vid, url, opts, t):
     tmp = CACHE / f"{vid}.vunir.tmp"
     rapida = {"youtube": {"player_client": ["visionos"]}}
     try:
-        hecha = _buscar_en_cache(vid, "imagen1080")   # si ya se vio en 1080p en el celular, se reusa
-        if hecha:
-            shutil.copyfile(hecha, solo)
-        else:
-            with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
-                                       format="bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]"
-                                              "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
-                y.download([url])
+        with yt_dlp.YoutubeDL(dict(opts, outtmpl=str(solo), extractor_args=rapida,
+                                   format="bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]"
+                                          "/bv[vcodec^=avc1][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4]")) as y:
+            y.download([url])
         if t.vivo:
             _vivos.add(vid)
             t.error = "en_vivo"
@@ -338,6 +330,13 @@ def _servir_mientras_baja(t, mime):
             inicio = max(0, total - int(rango.group(2)))
     if inicio >= total:
         return Response(status=416, headers={"Content-Range": f"bytes */{total}"})
+    try:
+        bajado = os.path.getsize(t.tmp)
+    except OSError:
+        bajado = 0
+    if t.url and inicio > bajado + (1 << 20):
+        # Adelantaron a una parte que todavia no bajo: se pide ese pedazo a YouTube (sin esperar)
+        return _respuesta_remota(t.url, t.cabeceras, inicio, final, total, mime, bool(rango))
     f = _abrir_compartido(t.tmp)
 
     def chorro():
@@ -420,16 +419,158 @@ def video(vid):
     return _servir(vid, "video")
 
 
+# ------------------------------------------------------------------
+# Celular: la IMAGEN del video (sin sonido) se pide a YouTube por pedazos, solo lo que se ve.
+# Asi empieza al instante, adelantar no espera a que baje y se puede ver en 2K, 4K u 8K.
+# ------------------------------------------------------------------
+_formatos = {}  # id -> (momento, info de yt-dlp)
+
+
+def _info_formatos(vid):
+    guardado = _formatos.get(vid)
+    if guardado and time.time() - guardado[0] < 2 * 3600:   # las direcciones de YouTube duran unas 6 h
+        return guardado[1]
+    opts = dict(BASE_OPTS, extractor_args={"youtube": {"player_client": ["visionos"]}})
+    with yt_dlp.YoutubeDL(opts) as y:
+        info = y.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
+    _formatos[vid] = (time.time(), info)
+    return info
+
+
+def _calidad_de(f):
+    """La "p" de un formato: el lado CORTO (asi un video vertical 1080x1920 es 1080p)."""
+    lados = [x for x in (f.get("width"), f.get("height")) if x]
+    return min(lados) if lados else 0
+
+
+def _imagenes(info):
+    return [f for f in info.get("formats") or []
+            if f.get("protocol") == "https" and f.get("vcodec") not in (None, "none")
+            and f.get("acodec") in (None, "none") and f.get("filesize") and f.get("url")]
+
+
+def _elegir_imagen(info, h):
+    """La mejor imagen que no pase de h. Hasta 1080p: H.264 (lo lee cualquier celular);
+    mas arriba: VP9 y si no hay, AV1 (el 8K solo existe en AV1)."""
+    todas = _imagenes(info)
+    if not todas:
+        return None
+    validas = [f for f in todas if _calidad_de(f) <= h] or todas
+
+    def preferencia(f):
+        c = str(f.get("vcodec"))
+        if c.startswith("avc1"):
+            p = 3 if _calidad_de(f) <= 1080 else 0
+        elif c.startswith(("vp9", "vp09")):
+            p = 2
+        elif c.startswith("av01"):
+            p = 1
+        else:
+            p = 0
+        return (_calidad_de(f), p, f.get("fps") or 0)
+
+    return max(validas, key=preferencia)
+
+
+def _pedazos_remotos(url, cabeceras, inicio, final):
+    """Pide a YouTube los bytes inicio..final en pedazos, varios a la vez (rapido aun en 8K)."""
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bajar(a, b):
+        for intento in range(3):
+            try:
+                req = urllib.request.Request(url, headers={**cabeceras, "Range": f"bytes={a}-{b}"})
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    return r.read()
+            except Exception:
+                if intento == 2:
+                    raise
+                time.sleep(0.4)
+
+    rangos, a, tam = [], inicio, 512 * 1024   # el primer pedazo chico: la imagen sale antes
+    while a <= final:
+        b = min(a + tam - 1, final)
+        rangos.append((a, b))
+        a, tam = b + 1, 4 << 20
+    pool = ThreadPoolExecutor(4)
+    cola = deque()
+    siguientes = iter(rangos)
+    try:
+        for r in siguientes:
+            cola.append(pool.submit(bajar, *r))
+            if len(cola) >= 4:
+                break
+        while cola:
+            datos = cola.popleft().result()
+            r = next(siguientes, None)
+            if r:
+                cola.append(pool.submit(bajar, *r))
+            yield datos
+    finally:   # dejaron de mirar (adelantaron o cambiaron de video): se deja de pedir
+        for c in cola:
+            c.cancel()
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _respuesta_remota(url, cabeceras, inicio, final, total, mime, parcial=True):
+    resp = Response(_pedazos_remotos(url, cabeceras, inicio, final), status=206 if parcial else 200,
+                    mimetype=mime, direct_passthrough=True)
+    resp.headers["Content-Length"] = str(final - inicio + 1)
+    resp.headers["Accept-Ranges"] = "bytes"
+    if parcial:
+        resp.headers["Content-Range"] = f"bytes {inicio}-{final}/{total}"
+    return resp
+
+
+def _id_valido(vid):
+    return len(vid) == 11 and all(ch.isalnum() or ch in "-_" for ch in vid)
+
+
+@app.get("/api/calidades/<vid>")
+def calidades(vid):
+    """Las calidades que tiene este video (para el menu del celular), de mayor a menor."""
+    if not _id_valido(vid):
+        abort(404)
+    try:
+        info = _info_formatos(vid)
+    except Exception:
+        return jsonify([])
+    return jsonify(sorted({_calidad_de(f) for f in _imagenes(info) if _calidad_de(f) >= 144}, reverse=True))
+
+
 @app.get("/api/imagen/<vid>")
 def imagen(vid):
-    """Solo la imagen del video (sin sonido), servida mientras baja. La usa el celular. ?h=1080|720|480|360"""
-    h = request.args.get("h", type=int)
-    if h not in CALIDADES:
-        h = CALIDADES[0]
+    """Solo la imagen del video (sin sonido) en la calidad pedida (?h=1080). La usa el celular."""
+    if not _id_valido(vid):
+        abort(404)
+    h = max(144, min(request.args.get("h", 1080, type=int), 4320))
     try:
-        return _servir(vid, f"imagen{h}", estricto=True)
-    except RuntimeError:
+        info = _info_formatos(vid)
+    except Exception:
         abort(502)
+    if info.get("is_live"):
+        abort(404)
+    f = _elegir_imagen(info, h)
+    if not f:
+        abort(502)
+    total = int(f["filesize"])
+    inicio, final = 0, total - 1
+    rango = re.match(r"bytes=(\d*)-(\d*)", request.headers.get("Range", ""))
+    if rango:
+        if rango.group(1):
+            inicio = int(rango.group(1))
+            if rango.group(2):
+                final = min(int(rango.group(2)), total - 1)
+        elif rango.group(2):
+            inicio = max(0, total - int(rango.group(2)))
+    if inicio >= total:
+        return Response(status=416, headers={"Content-Range": f"bytes */{total}"})
+    mime = "video/webm" if f.get("ext") == "webm" else "video/mp4"
+    resp = _respuesta_remota(f["url"], dict(f.get("http_headers") or {}), inicio, final, total, mime, bool(rango))
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Calidad"] = str(_calidad_de(f))
+    return resp
 
 
 _procesos_vivo = set()
