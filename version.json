@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
-  "android": "v1.9.0-android-prueba14",
-  "notas": "Celular: controles de música en la pantalla bloqueada y la notificación (pausa, adelantar, saltar). Debajo del video salen videos recomendados como en YouTube, y al acabar la cola sigue con uno parecido."
+  "version": "1.9.1",
+  "android": "v1.9.1-android-prueba15",
+  "notas": "Arreglado: en el celular, al tocar una canción a veces no sonaba hasta abrir y cerrar Reproduciendo (el sonido esperaba la imagen del video escondido). Con la pantalla apagada tampoco se frena."
 }

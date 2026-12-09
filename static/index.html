@@ -1158,8 +1158,21 @@ function cargarVideo(c) {
   videoEl.load();
 }
 // La imagen copia lo que hace el sonido: play, pausa y el segundo exacto
+/* Celular: la imagen solo se carga (y el sonido solo la espera) cuando se VE: con la pantalla Reproduciendo
+   cerrada o el celular apagado, Android no carga el video escondido y el sonido se quedaba esperándolo. */
+const imagenVisible = () => document.visibilityState === 'visible'
+  && (!document.documentElement.classList.contains('movil') || llena || !!document.querySelector('#mRepro.abierto'));
+function alCambiarVista() {
+  if (!videoEl.dataset.aparte || !estado.conVideo) return;
+  if (!imagenVisible()) { soltarSonido(); if (!videoEl.paused) videoEl.pause(); return; }
+  if (!imagenLista) return;   // aún no cargó: al cargar se pone sola en el segundo del sonido
+  if (Math.abs(videoEl.currentTime - audioEl.currentTime) > 0.5) videoEl.currentTime = audioEl.currentTime;
+  seguirAudio();
+}
+document.addEventListener('visibilitychange', alCambiarVista);
 function seguirAudio(e) {
   if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo) return;
+  if (!imagenVisible()) { if (!videoEl.paused) videoEl.pause(); return; }   // escondida: no gasta datos ni frena el sonido
   if (esperaImagen) return;
   if (audioEl.paused) { if (!videoEl.paused) videoEl.pause(); }
   else if (videoEl.paused) videoEl.play().catch(() => {});
@@ -1199,7 +1212,7 @@ function anotarTraba(peso) {
 let cuadrosAntes = null;
 setInterval(() => {
   const ok = videoEl.dataset.aparte && imagenLista && estado.conVideo && !videoEl.paused && !videoEl.seeking
-    && document.visibilityState === 'visible' && videoEl.getVideoPlaybackQuality;
+    && imagenVisible() && videoEl.getVideoPlaybackQuality;
   if (!ok) { cuadrosAntes = null; return; }
   const ahora = { n: videoEl.getVideoPlaybackQuality().totalVideoFrames, t: performance.now(), id: videoEl.dataset.id };
   if (cuadrosAntes && cuadrosAntes.id === ahora.id && ahora.n >= cuadrosAntes.n) {
@@ -1214,7 +1227,7 @@ function soltarSonido() {
   if (quiereSonar) audioEl.play().catch(() => {});
 }
 videoEl.addEventListener('waiting', () => {
-  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo || activo !== audioEl || audioEl.paused || esperaImagen) return;
+  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo || activo !== audioEl || audioEl.paused || esperaImagen || !imagenVisible()) return;
   audioEl.pause();
   $('#bPlay').textContent = '⏳';
   esperaImagen = setTimeout(() => { soltarSonido(); anotarTraba(3); }, 8000);   // si tarda demasiado, el sonido sigue igual
@@ -1223,7 +1236,11 @@ videoEl.addEventListener('playing', soltarSonido);
 videoEl.addEventListener('canplay', () => {
   $('#avisoVideo').style.display = 'none';
   if (!estado.conVideo || !actual() || videoEl.dataset.id !== actual().id) return;
-  if (videoEl.dataset.aparte) { imagenLista = true; seguirAudio(); mostrarEscenario(); }
+  if (videoEl.dataset.aparte) {
+    imagenLista = true;
+    if (Math.abs(videoEl.currentTime - audioEl.currentTime) > 0.5) videoEl.currentTime = audioEl.currentTime;
+    seguirAudio(); mostrarEscenario();
+  }
   else hacerActivo(videoEl);
 });
 videoEl.addEventListener('error', () => {
@@ -2133,6 +2150,7 @@ function montarMovil() {
     if (!m) repro.classList.remove('abierto');
   }
   addEventListener('popstate', cerrarLocal);
+  new MutationObserver(alCambiarVista).observe(repro, { attributes: true, attributeFilter: ['class'] });
   $('#bEq').addEventListener('click', () => {
     if ($('#panelEq').classList.contains('abierto') && !(history.state && history.state.m === 'eq')) history.pushState({ m: 'eq' }, '');
   });
