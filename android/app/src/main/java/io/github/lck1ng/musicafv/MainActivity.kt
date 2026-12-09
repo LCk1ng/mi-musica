@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.DownloadManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
@@ -27,6 +28,7 @@ import android.window.OnBackInvokedDispatcher
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.net.InetSocketAddress
 import java.net.Socket
 import org.json.JSONObject
@@ -191,6 +193,22 @@ class MainActivity : Activity() {
                 val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
                 if (runCatching { startActivity(i) }.isFailure) {
                     runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+                }
+            }
+        }
+
+        /** Pantalla completa del video: gira el celular (si el video es horizontal) y esconde las barras de Android. */
+        @JavascriptInterface fun pantallaLlena(activar: Boolean, horizontal: Boolean) {
+            runOnUiThread {
+                val barras = WindowInsetsControllerCompat(window, raiz)
+                if (activar) {
+                    requestedOrientation = if (horizontal) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                           else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    barras.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    barras.hide(WindowInsetsCompat.Type.systemBars())
+                } else {
+                    requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    barras.show(WindowInsetsCompat.Type.systemBars())
                 }
             }
         }

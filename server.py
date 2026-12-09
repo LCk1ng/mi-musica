@@ -114,13 +114,16 @@ TIPOS = {
         "%(id)s.video.%(ext)s",
         (".mp4",),
     ),
-    # Celular: solo la imagen (sin sonido), para verla MIENTRAS baja; el sonido va por "audio"
-    "imagen": (
-        "bv[vcodec^=avc1][height<=1080][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4][protocol=https]",
-        "%(id)s.imagen.%(ext)s",
-        (".mp4",),
-    ),
 }
+# Celular: solo la imagen (sin sonido), para verla MIENTRAS baja; el sonido va por "audio".
+# Una por calidad que el usuario puede elegir: "imagen1080", "imagen720", ...
+CALIDADES = (1080, 720, 480, 360)
+for _h in CALIDADES:
+    TIPOS[f"imagen{_h}"] = (
+        f"bv[vcodec^=avc1][height<={_h}][ext=mp4][protocol=https]/bv[vcodec^=avc1][ext=mp4][protocol=https]",
+        f"%(id)s.imagen{_h}.%(ext)s",
+        (".mp4",),
+    )
 MIMES = {".m4a": "audio/mp4", ".webm": "audio/webm", ".mp4": "video/mp4", ".mp3": "audio/mpeg"}
 
 
@@ -165,7 +168,7 @@ def _bajar(vid, tipo, t):
     formato, nombre, _ = TIPOS[tipo]
 
     def avance(d):
-        if d.get("status") == "downloading" and tipo in ("audio", "imagen"):
+        if d.get("status") == "downloading" and (tipo == "audio" or tipo.startswith("imagen")):
             t.tmp = d.get("tmpfilename") or d.get("filename")
             t.total = d.get("total_bytes") or 0   # solo si YouTube da el tamanio exacto
             if t.total and (d.get("downloaded_bytes") or 0) >= 96 * 1024:
@@ -182,7 +185,7 @@ def _bajar(vid, tipo, t):
         # Una transmision EN VIVO nunca termina de bajar: no se baja (se transmite con /api/vivo)
         match_filter=lambda info, *, incomplete=False: _marcar_vivo(info, t),
         # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
-        fixup="never" if tipo in ("audio", "imagen") else "detect_or_warn",
+        fixup="never" if tipo == "audio" or tipo.startswith("imagen") else "detect_or_warn",
     )
     url = f"https://www.youtube.com/watch?v={vid}"
     if tipo == "video" and not FFMPEG and ANDROID:
@@ -232,7 +235,7 @@ def _video_android(vid, url, opts, t):
     tmp = CACHE / f"{vid}.vunir.tmp"
     rapida = {"youtube": {"player_client": ["visionos"]}}
     try:
-        hecha = _buscar_en_cache(vid, "imagen")   # si ya se vio en el celular, se reusa la imagen bajada
+        hecha = _buscar_en_cache(vid, "imagen1080")   # si ya se vio en 1080p en el celular, se reusa
         if hecha:
             shutil.copyfile(hecha, solo)
         else:
@@ -419,9 +422,12 @@ def video(vid):
 
 @app.get("/api/imagen/<vid>")
 def imagen(vid):
-    """Solo la imagen del video (sin sonido), servida mientras baja. La usa el celular."""
+    """Solo la imagen del video (sin sonido), servida mientras baja. La usa el celular. ?h=1080|720|480|360"""
+    h = request.args.get("h", type=int)
+    if h not in CALIDADES:
+        h = CALIDADES[0]
     try:
-        return _servir(vid, "imagen", estricto=True)
+        return _servir(vid, f"imagen{h}", estricto=True)
     except RuntimeError:
         abort(502)
 

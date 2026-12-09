@@ -1,4 +1,4 @@
 {
-  "version": "1.7.7",
-  "notas": "Celular: los videos empiezan en segundos (también los de 1 hora). La imagen se ve mientras se descarga."
+  "version": "1.7.8",
+  "notas": "Celular: pantalla completa que se gira sola, controles como YouTube (doble toque = ±10 s, barra para adelantar) y elegir calidad del video (1080p a 360p)."
 }

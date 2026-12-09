@@ -263,6 +263,42 @@
   html.movil #barraAct.visible { flex:none; flex-wrap:wrap; text-align:center; padding:10px 14px; font-size:14px;
     position:fixed; top:0; left:0; right:0; z-index:85; box-shadow:0 4px 18px rgba(0,0,0,.45); }  /* encima de Reproduciendo, Letra y Ecualizador */
   html.movil #barraAct button { min-height:40px; padding:0 20px; }
+
+  /* ---- Calidad del video y pantalla completa del celular ---- */
+  .calidad-chip, #vZona, .v-capa, .v-onda, .v-menu-cal { display:none; }
+  html.app-android .escenario.con-video .calidad-chip { display:block; position:absolute; bottom:10px; left:10px; background:#000a;
+    border-radius:8px; padding:6px 10px; font-size:13px; color:#fff; min-height:32px; }
+  html.llena #escenario { position:fixed; inset:0; z-index:95; width:auto; height:auto; aspect-ratio:auto; border-radius:0; border:0; background:#000; }
+  html.llena #escenario .grande, html.llena #escenario .calidad-chip { display:none; }
+  html.llena #vZona { display:block; position:absolute; inset:0; z-index:2; }
+  html.llena .v-capa { display:flex; position:absolute; inset:0; z-index:3; flex-direction:column; justify-content:space-between;
+    padding:10px 18px 12px; color:#fff; pointer-events:none; opacity:0; transition:opacity .2s;
+    background:linear-gradient(#000b, #0000 28%, #0000 70%, #000c); }
+  html.llena .v-capa.ver { opacity:1; }
+  html.llena .v-capa.ver button, html.llena .v-capa.ver input { pointer-events:auto; }
+  .v-capa button { min-width:44px; min-height:44px; display:grid; place-items:center; color:#fff; }
+  .v-arriba { display:flex; align-items:center; gap:10px; }
+  #vTitulo { flex:1; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #vCalidad { padding:0 12px; border-radius:999px; background:#0008; font-size:13px; font-weight:600; }
+  .v-centro { display:flex; justify-content:center; align-items:center; gap:56px; }
+  .v-centro button { position:relative; width:60px; height:60px; border-radius:50%; background:#0007; }
+  .v-centro button small { position:absolute; font-size:10px; font-weight:700; top:50%; left:50%; transform:translate(-50%,-38%); }
+  #vPlay { width:72px; height:72px; }
+  .v-abajo { display:flex; align-items:center; gap:12px; font-size:13px; font-variant-numeric:tabular-nums; }
+  #vBarra { flex:1; height:28px; accent-color:var(--rosa, #ec4899); }
+  html.llena .v-onda { display:block; position:absolute; top:50%; z-index:4; transform:translateY(-50%); padding:14px 22px; border-radius:999px;
+    background:#000a; color:#fff; font-weight:700; font-size:16px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .v-onda.izq { left:12%; } .v-onda.der { right:12%; }
+  html.llena .v-onda.ver { opacity:1; transition:none; }
+  html.llena #mRepro { overflow:hidden; }
+  .v-menu-cal.abierto { display:flex; flex-direction:column; position:absolute; z-index:6; right:12px; bottom:56px; min-width:190px;
+    background:#1c1c24f2; border:1px solid #fff2; border-radius:14px; padding:8px; color:#fff; }
+  html.llena .v-menu-cal.abierto { top:60px; bottom:auto; }
+  .v-menu-cal b { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:#fffa; padding:6px 10px; }
+  .v-menu-cal button { min-height:44px; text-align:left; padding:0 12px; border-radius:10px; font-size:15px; color:#fff; }
+  .v-menu-cal button.activo { background:#fff2; font-weight:700; }
+  .v-menu-cal p { font-size:13px; color:#fffc; padding:6px 10px; max-width:220px; }
+  html.llena #barraAct { display:none; }
   html.movil #barraAct button:disabled { opacity:.5; }
   #guiaBateria { position:fixed; inset:0; z-index:48; display:none; align-items:flex-end; justify-content:center; background:#000a; }
   #guiaBateria.abierta { display:flex; }
@@ -374,6 +410,29 @@
       <div id="lineas"></div>
     </div>
     <button class="grande" id="bGrande" title="Pantalla completa (F)">⛶ Pantalla completa</button>
+    <button class="calidad-chip" id="bCalidad" title="Calidad del video">⚙ <span>1080p</span></button>
+    <!-- Celular en pantalla completa: controles como YouTube (toca = mostrar, doble toque a los lados = ±10 s) -->
+    <div id="vZona"></div>
+    <div class="v-onda" id="vOnda"></div>
+    <div class="v-capa" id="vCapa">
+      <div class="v-arriba">
+        <button id="vSalir" aria-label="Salir de pantalla completa"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <span id="vTitulo"></span>
+        <button id="vCalidad" aria-label="Calidad del video">⚙ 1080p</button>
+      </div>
+      <div class="v-centro">
+        <button id="vAtras" aria-label="Atrasar 10 segundos"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><small>10</small></button>
+        <button id="vPlay" aria-label="Reproducir o pausar"></button>
+        <button id="vAdel" aria-label="Adelantar 10 segundos"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><small>10</small></button>
+      </div>
+      <div class="v-abajo">
+        <span id="vT">0:00</span>
+        <input type="range" id="vBarra" min="0" max="0" value="0" step="1" aria-label="Avance del video">
+        <span id="vTot">0:00</span>
+        <button id="vAchicar" aria-label="Salir de pantalla completa"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
+      </div>
+    </div>
+    <div class="v-menu-cal" id="vMenuCal"></div>
   </section>
 </div>
 
@@ -455,6 +514,8 @@ const estado = {
   repetir: false,
 };
 let imagenLista = false;  // celular: la imagen del video (sin sonido) ya se puede ver
+let llena = false;        // celular: video en pantalla completa
+let calidad = Number(localStorage.getItem('calidad')) || 1080;   // celular: 1080, 720, 480 o 360
 let activo = audioEl;      // el que suena ahora (audio o video)
 let quiereSonar = false;   // si el usuario quiere que esté sonando
 let arrastrando = false;
@@ -922,6 +983,8 @@ function mostrarEscenario() {
   $('#cuerpo').classList.toggle('sin-video', false);
   $('#bienvenida').style.display = c ? 'none' : '';
   videoEl.style.display = verVideo ? 'block' : 'none';
+  $('#escenario').classList.toggle('con-video', verVideo);
+  pintarCalidad();
   $('#portada').style.display = c && !verVideo ? 'block' : 'none';
   if (c) $('#portada').src = `https://i.ytimg.com/vi/${c.id}/hqdefault.jpg`;
 }
@@ -959,13 +1022,14 @@ function cargarVideo(c) {
   imagenLista = false;
   if (aparte) {
     videoEl.dataset.aparte = '1';
-    videoEl.src = `/api/imagen/${c.id}`;
+    videoEl.src = urlImagen(c.id);
     videoEl.muted = true;
   } else {
     delete videoEl.dataset.aparte;
     videoEl.src = c.en_vivo ? `/api/vivo/${c.id}?video=1` : `/api/video/${c.id}`;
     videoEl.muted = false;
   }
+  $('#avisoVideo').textContent = '⏳ Preparando video…';
   $('#avisoVideo').style.display = 'block';
   videoEl.load();
 }
@@ -1086,7 +1150,7 @@ function prepararSiguiente() {
   if (!sig) return;
   prepararCanciones([sig]);
   if (estado.conVideo && !sig.en_vivo)
-    fetch(imagenAparte(sig) ? `/api/imagen/${sig.id}` : `/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
+    fetch(imagenAparte(sig) ? urlImagen(sig.id) : `/api/video/${sig.id}`, { headers: { Range: 'bytes=0-1' } }).catch(() => {});
 }
 
 // Eventos de ambos reproductores (solo cuenta el activo)
@@ -1175,6 +1239,7 @@ $('#bModo').onclick = () => {
 };
 
 function pantallaCompleta() {
+  if (document.documentElement.classList.contains('movil')) { llena ? salirLlena() : entrarLlena(); return; }
   if (window.pywebview && window.pywebview.api) { window.pywebview.api.pantalla_completa(); return; }
   const e = $('#escenario');
   document.fullscreenElement ? document.exitFullscreen() : e.requestFullscreen?.();
@@ -1182,6 +1247,148 @@ function pantallaCompleta() {
 $('#bGrande').onclick = pantallaCompleta;
 videoEl.ondblclick = pantallaCompleta;
 videoEl.onclick = playPausa;
+
+/* ---------- Celular: calidad del video y pantalla completa como YouTube ---------- */
+const CALIDADES = [1080, 720, 480, 360];
+const ICO_PLAY = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICO_PAUSA = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const urlImagen = (id) => `/api/imagen/${id}?h=${calidad}`;
+const etiquetaCalidad = () => (videoEl.videoHeight ? Math.min(videoEl.videoHeight, videoEl.videoWidth || 1e9) : calidad) + 'p';
+function pintarCalidad() {
+  const t = '⚙ ' + etiquetaCalidad();
+  $('#bCalidad').textContent = t; $('#vCalidad').textContent = t;
+}
+videoEl.addEventListener('loadedmetadata', pintarCalidad);
+function abrirMenuCalidad(e) {
+  e.stopPropagation();
+  const m = $('#vMenuCal'), c = actual();
+  if (m.classList.contains('abierto')) { m.classList.remove('abierto'); return; }
+  m.innerHTML = '<b>Calidad del video</b>';
+  if (c && imagenAparte(c)) {
+    for (const h of CALIDADES) {
+      const b = document.createElement('button');
+      b.className = h === calidad ? 'activo' : '';
+      b.textContent = `${h}p` + (h === 1080 ? '  HD' : h === 360 ? '  (ahorra datos)' : '') + (h === calidad ? '  ✓' : '');
+      b.onclick = (ev) => { ev.stopPropagation(); cambiarCalidad(h); };
+      m.append(b);
+    }
+  } else {
+    const p = document.createElement('p');
+    p.textContent = c && bajado(c.id, 'video') ? `Este video ya está descargado en ${etiquetaCalidad()}.` : `Calidad actual: ${etiquetaCalidad()}.`;
+    m.append(p);
+  }
+  m.classList.add('abierto');
+  clearTimeout(capaT);
+}
+$('#bCalidad').onclick = abrirMenuCalidad;
+$('#vCalidad').onclick = abrirMenuCalidad;
+function cambiarCalidad(h) {
+  $('#vMenuCal').classList.remove('abierto');
+  if (h === calidad) return;
+  calidad = h; localStorage.setItem('calidad', h);
+  const c = actual();
+  if (c && imagenAparte(c) && estado.conVideo) {
+    videoEl.removeAttribute('data-id');
+    cargarVideo(c);
+    $('#avisoVideo').textContent = `⏳ Cambiando a ${h}p…`;
+  }
+  toast(`Calidad: ${h}p`);
+}
+
+// Pantalla completa: se gira sola si el video es horizontal y ocupa toda la pantalla
+function entrarLlena() {
+  if (llena || !actual()) return;
+  llena = true;
+  document.documentElement.classList.add('llena');
+  const horizontal = !videoEl.videoHeight || videoEl.videoWidth >= videoEl.videoHeight;
+  if (window.MusicaFVApp && MusicaFVApp.pantallaLlena) MusicaFVApp.pantallaLlena(true, horizontal);
+  else {
+    const p = $('#escenario').requestFullscreen?.();
+    if (p) p.then(() => screen.orientation?.lock?.(horizontal ? 'landscape' : 'portrait').catch(() => {})).catch(() => {});
+  }
+  history.pushState({ m: 'llena' }, '');
+  mostrarCapa();
+}
+function salirLlena(desdeAtras) {
+  if (!llena) return;
+  llena = false;
+  document.documentElement.classList.remove('llena');
+  $('#vMenuCal').classList.remove('abierto');
+  if (window.MusicaFVApp && MusicaFVApp.pantallaLlena) MusicaFVApp.pantallaLlena(false, false);
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (!desdeAtras && history.state && history.state.m === 'llena') history.back();
+}
+// Atrás siempre sale de la pantalla completa (y se salta pasos viejos de "pantalla completa" que hayan quedado)
+addEventListener('popstate', () => {
+  const m = history.state && history.state.m;
+  if (llena) salirLlena(true);
+  if (m === 'llena') history.back();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && llena && !(window.MusicaFVApp && MusicaFVApp.pantallaLlena)) salirLlena();
+});
+$('#vSalir').onclick = (e) => { e.stopPropagation(); salirLlena(); };
+$('#vAchicar').onclick = (e) => { e.stopPropagation(); salirLlena(); };
+
+// Controles encima del video: aparecen al tocar y se esconden solos
+let capaT = 0, arrastraCapa = false;
+function mostrarCapa() {
+  $('#vCapa').classList.add('ver');
+  clearTimeout(capaT);
+  if (!activo.paused) capaT = setTimeout(() => { if (!$('#vMenuCal').classList.contains('abierto')) $('#vCapa').classList.remove('ver'); }, 3500);
+  pintarCapa();
+}
+function pintarCapa() {
+  if (!llena) return;
+  const c = actual();
+  $('#vPlay').innerHTML = activo.paused ? ICO_PLAY : ICO_PAUSA;
+  $('#vTitulo').textContent = c ? c.titulo : '';
+  const d = isFinite(activo.duration) && activo.duration ? activo.duration : (c && c.duracion) || 0;
+  const b = $('#vBarra');
+  b.max = Math.floor(d); b.disabled = !!(c && c.en_vivo);
+  if (!arrastraCapa) { b.value = Math.floor(activo.currentTime); $('#vT').textContent = tiempo(activo.currentTime); }
+  $('#vTot').textContent = c && c.en_vivo ? '● EN VIVO' : tiempo(d);
+}
+for (const el of [audioEl, videoEl]) for (const ev of ['timeupdate', 'play', 'pause', 'durationchange'])
+  el.addEventListener(ev, () => { if (el === activo) pintarCapa(); });
+$('#vPlay').onclick = (e) => { e.stopPropagation(); playPausa(); mostrarCapa(); };
+function saltar(seg, lado) {
+  const c = actual();
+  if (!c || c.en_vivo) return;
+  const d = isFinite(activo.duration) ? activo.duration : 1e9;
+  activo.currentTime = Math.max(0, Math.min(d - 0.5, activo.currentTime + seg));
+  if (lado) {
+    const o = $('#vOnda');
+    o.textContent = (seg > 0 ? '+' : '−') + Math.abs(seg) + ' s';
+    o.className = 'v-onda ' + lado + ' ver';
+    clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('ver'), 450);
+  }
+  pintarCapa();
+}
+$('#vAtras').onclick = (e) => { e.stopPropagation(); saltar(-10); mostrarCapa(); };
+$('#vAdel').onclick = (e) => { e.stopPropagation(); saltar(10); mostrarCapa(); };
+$('#vBarra').addEventListener('input', () => { arrastraCapa = true; $('#vT').textContent = tiempo($('#vBarra').value); clearTimeout(capaT); });
+$('#vBarra').addEventListener('change', () => { activo.currentTime = Number($('#vBarra').value); arrastraCapa = false; mostrarCapa(); });
+// Toque = mostrar/esconder controles. Doble toque a la izquierda o derecha = -10 / +10 s (como YouTube)
+let toqueT = 0, ultimoToque = 0;
+$('#vZona').addEventListener('click', (e) => {
+  if ($('#vMenuCal').classList.contains('abierto')) { $('#vMenuCal').classList.remove('abierto'); return; }
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width, ahora = Date.now();
+  const lado = x < 0.4 ? 'izq' : x > 0.6 ? 'der' : null;
+  if (lado && ahora - ultimoToque < 320) {
+    clearTimeout(toqueT); ultimoToque = ahora;
+    saltar(lado === 'izq' ? -10 : 10, lado);
+    return;
+  }
+  ultimoToque = ahora;
+  clearTimeout(toqueT);
+  toqueT = setTimeout(() => { $('#vCapa').classList.contains('ver') ? $('#vCapa').classList.remove('ver') : mostrarCapa(); }, 280);
+});
+document.addEventListener('click', (e) => {
+  const m = $('#vMenuCal');
+  if (m.classList.contains('abierto') && !m.contains(e.target) && e.target.isConnected) m.classList.remove('abierto');
+});
 
 // Teclado: Espacio = pausa, flechas = adelantar/atrasar, F = pantalla completa
 document.addEventListener('keydown', (e) => {
