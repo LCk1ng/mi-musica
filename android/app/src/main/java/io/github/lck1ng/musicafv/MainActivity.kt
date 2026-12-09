@@ -91,6 +91,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         actualizador.alVolver()   // por si volvio de dar el permiso de instalar la actualizacion
+        // Al volver a la app, la pantalla revisa si hay version nueva (la app nunca se cierra del todo por la musica)
+        if (::web.isInitialized) web.evaluateJavascript("window.alVolverApp && window.alVolverApp()", null)
     }
 
     /** Resultado del dictado por voz de Android: se lo pasa a la pantalla. */

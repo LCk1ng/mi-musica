@@ -1,4 +1,4 @@
 {
-  "version": "1.7.3",
-  "notas": "Celular: ahora sí se ve el video (en 720p con sonido)."
+  "version": "1.7.4",
+  "notas": "Celular: busca actualizaciones cada vez que vuelves a la app y muestra el número de versión. Incluye el video en 720p."
 }
