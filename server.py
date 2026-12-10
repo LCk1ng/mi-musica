@@ -104,6 +104,32 @@ def buscar():
     return jsonify([r for r in (_limpiar(e) for e in entradas) if r])
 
 
+_sugerencias = {}   # texto -> lista (como YouTube al escribir en su buscador)
+
+
+@app.get("/api/sugerencias")
+def sugerencias():
+    q = (request.args.get("q") or "").strip()[:100]
+    if not q or q.startswith("http"):
+        return jsonify([])
+    clave = q.lower()
+    if clave in _sugerencias:
+        return jsonify(_sugerencias[clave])
+    url = ("https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=es&gl=PE&q="
+           + urllib.parse.quote(q))
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=5)
+        texto = r.read().decode(r.headers.get_content_charset() or "utf-8", "replace")
+        datos = json.loads(texto[texto.index("(") + 1: texto.rindex(")")])   # viene como window.google.ac.h([...])
+        lista = [s[0] for s in datos[1] if isinstance(s, list) and s and isinstance(s[0], str)][:10]
+    except Exception:
+        return jsonify([])
+    if len(_sugerencias) > 500:
+        _sugerencias.clear()
+    _sugerencias[clave] = lista
+    return jsonify(lista)
+
+
 _relacionados = {}   # id -> (hora, lista): se guardan 30 min
 
 

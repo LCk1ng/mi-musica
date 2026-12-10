@@ -18,7 +18,20 @@
   .logo { display:flex; align-items:center; gap:8px; font-size:19px; font-weight:800; letter-spacing:.04em; white-space:nowrap; cursor:pointer; }
   .logo img { width:34px; height:34px; filter:drop-shadow(0 0 6px #8b5cf688); }
   .logo span { background:var(--degradado); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  form { flex:1; display:flex; gap:8px; max-width:640px; }
+  form { flex:1; display:flex; gap:8px; max-width:640px; position:relative; }
+  /* Sugerencias al escribir (como YouTube) */
+  #sugs { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:60; padding:8px 0; border-radius:14px;
+    background:#1c1c24; border:1px solid var(--borde); box-shadow:0 16px 40px #000b; max-height:min(440px, 70vh); overflow-y:auto; }
+  #sugs[hidden] { display:none; }
+  .sug { display:flex; align-items:center; gap:12px; padding:0 8px 0 16px; min-height:38px; cursor:pointer; font-size:15px; }
+  .sug:hover, .sug.sel { background:#2a2a35; }
+  .sug .lupita { display:flex; align-items:center; color:var(--suave); flex:none; }
+  .sug .txt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sug .txt b { font-weight:700; }
+  .sug .poner { display:none; width:44px; height:44px; place-items:center; color:var(--suave); flex:none; font-size:20px; }
+  html.movil #sugs { top:calc(100% + 4px); border-radius:16px; max-height:62vh; }
+  html.movil .sug { min-height:48px; font-size:16px; }
+  html.movil .sug .poner { display:grid; }
   input[type=search] { flex:1; font-size:15px; padding:10px 16px; border-radius:999px; border:1px solid var(--borde);
     background:var(--panel); color:var(--texto); outline:none; user-select:text; }
   input[type=search]:focus { border-color:var(--acento); }
@@ -439,6 +452,7 @@
     <input id="q" type="search" placeholder="Busca una canción, artista o pega un enlace de YouTube" autocomplete="off">
     <button type="button" id="bVoz" title="Buscar por voz" aria-label="Buscar por voz"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button class="btn-buscar">Buscar</button>
+    <div id="sugs" role="listbox" aria-label="Sugerencias" hidden></div>
   </form>
   <button type="button" class="b-opinar" id="bOpinar" title="Mandar un comentario, idea o falla"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Opinar</span></button>
   <span class="version" id="version"></span>
@@ -1724,8 +1738,64 @@ if (SISTEMA) {
   };
 }
 
+/* ---------- Sugerencias al escribir: "boda" -> "boda aventura", "boda cosculluela"... (como YouTube) ---------- */
+const sugs = { lista: [], sel: -1, pedido: 0, espera: 0, escrito: '' };
+function cerrarSugs() { clearTimeout(sugs.espera); sugs.pedido++; sugs.lista = []; sugs.sel = -1; $('#sugs').hidden = true; }
+function pintarSugs() {
+  const caja = $('#sugs');
+  if (!sugs.lista.length || document.activeElement !== $('#q')) { caja.hidden = true; return; }
+  caja.innerHTML = '';
+  sugs.lista.forEach((t, i) => {
+    const f = document.createElement('div');
+    f.className = 'sug' + (i === sugs.sel ? ' sel' : '');
+    f.setAttribute('role', 'option');
+    f.innerHTML = `<span class="lupita">${icono('buscar', 18)}</span><span class="txt"></span>
+      <button type="button" class="poner" aria-label="Poner en el buscador sin buscar">↖</button>`;
+    const txt = f.querySelector('.txt');
+    if (t.toLowerCase().startsWith(sugs.escrito.toLowerCase())) {   // lo escrito normal y lo que falta en negrita
+      const b = document.createElement('b');
+      b.textContent = t.slice(sugs.escrito.length);
+      txt.append(t.slice(0, sugs.escrito.length), b);
+    } else txt.textContent = t;
+    f.addEventListener('pointerdown', (e) => e.preventDefault());   // que el teclado no se cierre
+    f.onclick = (e) => {
+      if (e.target.closest('.poner')) { $('#q').value = t + ' '; $('#q').focus(); pedirSugs(); return; }
+      $('#q').value = t; cerrarSugs(); $('#formBuscar').requestSubmit();
+    };
+    caja.append(f);
+  });
+  caja.hidden = false;
+}
+function pedirSugs() {
+  clearTimeout(sugs.espera);
+  const q = $('#q').value.trim();
+  if (!q || /^https?:/.test(q)) { cerrarSugs(); return; }
+  sugs.espera = setTimeout(async () => {
+    const n = ++sugs.pedido;
+    try {
+      const r = await (await fetch('/api/sugerencias?q=' + encodeURIComponent(q))).json();
+      if (n !== sugs.pedido) return;   // ya escribió otra cosa
+      sugs.lista = Array.isArray(r) ? r : []; sugs.sel = -1; sugs.escrito = $('#q').value.replace(/^\s+/, '');
+      pintarSugs();
+    } catch {}
+  }, 120);
+}
+$('#q').addEventListener('input', pedirSugs);
+$('#q').addEventListener('focus', () => { if ($('#q').value.trim()) pedirSugs(); });
+$('#q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('#q')) cerrarSugs(); }, 150));
+$('#q').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { cerrarSugs(); return; }
+  if ($('#sugs').hidden || !sugs.lista.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();   // flechas: moverse por las sugerencias (el texto cambia, como en YouTube)
+  const n = sugs.lista.length;
+  sugs.sel = e.key === 'ArrowDown' ? (sugs.sel + 2) % (n + 1) - 1 : (sugs.sel + n + 1) % (n + 1) - 1;
+  $('#q').value = sugs.sel >= 0 ? sugs.lista[sugs.sel] : sugs.escrito;
+  pintarSugs();
+});
+
 $('#formBuscar').onsubmit = async (e) => {
   e.preventDefault();
+  cerrarSugs();
   const q = $('#q').value.trim();
   if (!q) return;
   $('#q').blur();

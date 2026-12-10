@@ -17,6 +17,7 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ## Novedades (versión 1.9)
 
+- 🔎 **Sugerencias al escribir**, como en YouTube: escribes *boda* y te propone *boda aventura*, *boda cosculluela*… Tocas una y busca. En el celular, la flechita ↖ la pone en el buscador para seguir escribiendo.
 - 📱 **Controles en la pantalla bloqueada**: con el celular apagado ves la canción con su foto y puedes pausar, adelantar y pasar a la siguiente o volver a la anterior, como en otros reproductores. También funciona desde la notificación y con audífonos Bluetooth.
 - ✨ **Recomendaciones como en YouTube**: debajo del video salen videos parecidos (en la PC, en la pestaña **Para ti**). Tocas uno y suena.
 - ▶️ **Reproducción automática**: cuando se acaba tu cola, sigue con un video parecido. Se puede apagar.
@@ -57,7 +58,7 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 
 **En la PC y en el celular:**
 
-- Busca y reproduce canciones y videos de YouTube **sin anuncios**. Empieza a sonar en alrededor de 1 segundo.
+- Busca y reproduce canciones y videos de YouTube **sin anuncios**. Mientras escribes te **sugiere búsquedas**, como YouTube. Empieza a sonar en alrededor de 1 segundo.
 - **Video** (el video completo) o **Solo audio**, que pone la versión de la canción sin intros ni escenas habladas.
 - **Calidad del video a elegir**: desde 360p hasta 4K y 8K, si el video la tiene. Si se traba, baja sola.
 - **Pantalla completa tipo YouTube**: controles encima, ±10 segundos y menú de calidad.
