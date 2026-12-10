@@ -5,35 +5,86 @@
 <h1 align="center">MusicaFV</h1>
 
 <p align="center">Música y videos de YouTube <b>sin anuncios</b>, en un programa propio.<br>
-Letras sincronizadas, ecualizador, descargas y actualizaciones automáticas.</p>
+Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, descargas<br>y controles en la pantalla bloqueada.</p>
 
 <p align="center">
-  <a href="https://github.com/LCk1ng/mi-musica/releases/latest"><b>⬇ Descargar la última versión</b></a>
+  <a href="https://github.com/LCk1ng/mi-musica/releases/latest"><b>⬇ Descargar para PC</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/LCk1ng/mi-musica/releases"><b>📱 Descargar para Android (beta)</b></a>
 </p>
 
 ---
 
+## Novedades (versión 1.9)
+
+- 📱 **Controles en la pantalla bloqueada**: con el celular apagado ves la canción con su foto y puedes pausar, adelantar y pasar a la siguiente o volver a la anterior, como en otros reproductores. También funciona desde la notificación y con audífonos Bluetooth.
+- ✨ **Recomendaciones como en YouTube**: debajo del video salen videos parecidos (en la PC, en la pestaña **Para ti**). Tocas uno y suena.
+- ▶️ **Reproducción automática**: cuando se acaba tu cola, sigue con un video parecido. Se puede apagar.
+- 🛠 Arreglado: en el celular, a veces una canción no sonaba hasta abrir la pantalla *Reproduciendo*.
+
 ## Capturas
 
-![MusicaFV en la PC](docs/capturas/pc-principal.png)
+### En el celular (Android)
 
-![Ecualizador](docs/capturas/pc-ecualizador.png)
+La app del celular ahora tiene su propio diseño, pensado para usarse con el dedo, y hace lo mismo que la de PC.
 
-**Diseño de la app para Android (en desarrollo):**
+<table>
+  <tr>
+    <td align="center"><img src="docs/capturas/cel-inicio.jpg" width="250" alt="Búsqueda"><br><b>Buscar</b><br>Videos o solo canciones, y mini reproductor abajo</td>
+    <td align="center"><img src="docs/capturas/cel-reproduciendo.jpg" width="250" alt="Reproduciendo"><br><b>Reproduciendo</b><br>Video o solo audio, controles grandes</td>
+    <td align="center"><img src="docs/capturas/cel-recomendados.jpg" width="250" alt="A continuación"><br><b>A continuación</b><br>Videos parecidos, como en YouTube</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/capturas/cel-letra.jpg" width="250" alt="Letra"><br><b>Letra</b><br>La línea que se canta brilla</td>
+    <td align="center"><img src="docs/capturas/cel-ecualizador.jpg" width="250" alt="Ecualizador"><br><b>Ecualizador</b><br>Sale desde abajo, con estilos</td>
+    <td align="center" valign="middle"><b>Y además</b><br><br>🔒 Controles en la pantalla bloqueada<br><br>🎙 Buscar hablando<br><br>⬇ Descargas en <i>Descargas › MusicaFV</i><br><br>🔄 Se actualiza sola</td>
+  </tr>
+</table>
 
-![Diseño para Android](docs/capturas/android-diseno.png)
+**Pantalla completa** (gira sola, como YouTube: doble toque a los lados = ±10 segundos, y eliges la calidad):
+
+![Pantalla completa en el celular](docs/capturas/cel-pantalla-completa.jpg)
+
+### En la PC
+
+![MusicaFV en la PC](docs/capturas/pc-principal.jpg)
+
+| Para ti (recomendados) | Letra sincronizada | Ecualizador |
+|---|---|---|
+| ![Para ti](docs/capturas/pc-para-ti.jpg) | ![Letra](docs/capturas/pc-letra.jpg) | ![Ecualizador](docs/capturas/pc-ecualizador.jpg) |
 
 ## Qué hace
 
-- Busca y reproduce canciones y videos de YouTube sin anuncios.
+**En la PC y en el celular:**
+
+- Busca y reproduce canciones y videos de YouTube **sin anuncios**. Empieza a sonar en alrededor de 1 segundo.
 - **Video** (el video completo) o **Solo audio**, que pone la versión de la canción sin intros ni escenas habladas.
-- Empieza a sonar en alrededor de 1 segundo.
-- **Letras sincronizadas** (de LRCLIB): la línea que se canta brilla y, si haces clic en una, salta a esa parte.
+- **Calidad del video a elegir**: desde 360p hasta 4K y 8K, si el video la tiene. Si se traba, baja sola.
+- **Pantalla completa tipo YouTube**: controles encima, ±10 segundos y menú de calidad.
+- **Recomendaciones** de videos parecidos y **reproducción automática** al terminar la cola.
+- **Letras sincronizadas** (de LRCLIB): la línea que se canta brilla y, si tocas una, salta a esa parte. Si no sale o no es la correcta, puedes buscarla a mano.
 - **Ecualizador** de 10 bandas con estilos: Reggaetón, Más bajos, Voces, Pop, Rock…
 - **Temporizador para dormir**: baja el volumen poco a poco y se apaga.
-- **Descargas**: canciones en MP3 (con carátula) y videos en MP4. Lo descargado suena sin internet.
+- **Búsqueda por voz**: tocas el micrófono y dices el nombre de la canción.
+- **Descargas**: canciones (con carátula) y videos. Lo descargado suena sin internet.
 - Favoritos, cola de reproducción, aleatorio y repetir.
-- **Se actualiza solo** cuando sale una versión nueva.
+- **Se actualiza sola** cuando sale una versión nueva.
+
+**Solo en el celular:**
+
+- **Controles en la pantalla bloqueada y en la notificación**: pausa, adelantar, siguiente y anterior. Funcionan también con audífonos Bluetooth.
+- Sigue sonando con la pantalla apagada o mientras usas otra app.
+- Guía para que el ahorro de batería de tu marca (Honor, Xiaomi, Samsung…) no corte la música.
+
+## Lo que viene
+
+Esto está planeado para las próximas versiones:
+
+- 💬 **Botón "Opinar"**: mandar una idea o avisar de una falla desde la misma app.
+- 🎵 **Buscar tarareando**: encontrar una canción aunque no sepas el nombre.
+- 🔴 **Transmisiones en vivo en el celular**: hoy solo funcionan en la PC.
+- ✅ **Versión estable para Android**: cuando la beta esté bien probada, dejará de llamarse beta.
+- 🍎 Probar los instaladores de Mac y Linux en equipos reales.
 
 ## Cómo instalar
 
@@ -42,7 +93,7 @@ Letras sincronizadas, ecualizador, descargas y actualizaciones automáticas.</p>
 | **Windows 10 / 11** | ✅ Listo | Instalador `.exe` |
 | **Mac** (macOS 12 o más nuevo) | 🧪 Nuevo, sin probar en un Mac real | Un comando en la Terminal |
 | **Linux** (Ubuntu, Mint, Fedora…) | 🧪 Nuevo, sin probar en Linux real | Un comando en la Terminal |
-| **Android** (7 o más nuevo) | 🧪 Versión de prueba | Archivo `.apk` en [Releases](https://github.com/LCk1ng/mi-musica/releases) |
+| **Android** (7 o más nuevo) | 🧪 Beta (en pruebas) | Archivo `.apk` en [Releases](https://github.com/LCk1ng/mi-musica/releases) |
 | **iPhone / iPad** | ❌ No disponible | Ver más abajo |
 
 ### Windows
@@ -52,6 +103,17 @@ Letras sincronizadas, ecualizador, descargas y actualizaciones automáticas.</p>
 3. Espera a que termine; necesita internet y tarda menos de un minuto. Se crea el acceso directo **MusicaFV**.
 
 Para desinstalar: **Configuración → Aplicaciones → MusicaFV → Desinstalar**.
+
+El instalador puede ser de una versión anterior: al abrir el programa por primera vez se actualiza solo a la última.
+
+### Android (beta)
+
+1. En el celular, entra a [Releases](https://github.com/LCk1ng/mi-musica/releases) y busca la que dice **"MusicaFV Android … (beta)"**.
+2. Baja **`MusicaFV-Android.apk`**. Sirve para casi todos los celulares. Si tu celular es muy antiguo y no se instala, prueba con **`MusicaFV-Android-32bits.apk`**.
+3. Ábrelo. La primera vez Android pide permitir instalar apps "de esta fuente": actívalo y toca **Instalar**.
+4. Al abrir la app, sigue la guía **"Para que la música no se corte"** (dos toques).
+
+**Beta** quiere decir que la app ya funciona, pero todavía se está probando y puede tener alguna falla. Las versiones nuevas te llegan solas dentro de la app.
 
 ### Mac y Linux
 
@@ -89,19 +151,19 @@ El motor que lee YouTube (yt-dlp) también se actualiza solo, porque YouTube cam
 | Carpetas **Música** y **Videos** (en Mac, **Películas**) | Guarda lo que descargas en una subcarpeta `MusicaFV` |
 | Una conexión solo dentro de tu PC (`127.0.0.1`) | La ventana habla con el motor. No se abre a la red, así que el firewall no pregunta. |
 
-### Android (APK, versión de prueba)
+### Android (APK beta)
 
 | Permiso | Para qué | ¿Te lo pregunta? |
 |---|---|---|
 | `INTERNET` | Buscar y reproducir | No (es automático) |
 | `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Seguir sonando con la pantalla apagada o en otra app | No |
 | `WAKE_LOCK` | Que la música no se corte cuando el celular se duerme | No |
-| `POST_NOTIFICATIONS` | Aviso de que la música está sonando (con botón *Cerrar*) | Sí (Android 13 o más nuevo) |
+| `POST_NOTIFICATIONS` | La notificación con los controles de música (pausa, siguiente, anterior, *Cerrar*) | Sí (Android 13 o más nuevo) |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Que el ahorro de batería (Honor, Xiaomi, Samsung…) no corte la música | Sí, desde la guía de la app |
 | `REQUEST_INSTALL_PACKAGES` | Instalar las actualizaciones de la app (bajadas de este GitHub) | Sí: la primera vez activas *Permitir de esta fuente* y Android pide confirmar cada actualización |
-| `WRITE_EXTERNAL_STORAGE` | Guardar descargas en *Música* y *Películas* | Solo en Android 7 a 10 |
+| `WRITE_EXTERNAL_STORAGE` | Guardar descargas en *Descargas › MusicaFV* | Solo en Android 7 a 10 |
 
-**No pide:** cámara, micrófono, contactos, ubicación ni acceso a tus fotos. En Android 11 o más nuevo las descargas se guardan en *Música* y *Películas* sin pedir permiso de almacenamiento.
+**No pide:** cámara, micrófono, contactos, ubicación ni acceso a tus fotos. En Android 11 o más nuevo las descargas se guardan en *Descargas › MusicaFV* (carpetas *Canciones* y *Videos*) sin pedir permiso de almacenamiento. La búsqueda por voz usa el dictado de Android, que maneja el propio celular.
 
 **Actualizaciones:** al abrirse, la app revisa este GitHub. Si hay una versión nueva aparece una barra arriba: tocas **Actualizar** y luego **Instalar**. Android solo acepta la actualización si está firmada con la misma clave que la app instalada.
 
@@ -109,6 +171,7 @@ El motor que lee YouTube (yt-dlp) también se actualiza solo, porque YouTube cam
 
 - No hay cuentas ni registro, y no se recoge ningún dato tuyo.
 - Tus favoritos, tu cola y tus descargas se quedan en tu equipo.
+- Las recomendaciones vienen de YouTube, sin iniciar sesión: no usan tu cuenta ni tu historial.
 - Solo se conecta a YouTube, a LRCLIB (letras), a SponsorBlock (partes sin música; solo se envía un pedazo del código del video) y a GitHub (actualizaciones).
 
 ## Licencia
