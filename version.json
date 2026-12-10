@@ -1,5 +1,5 @@
 {
   "version": "1.9.1",
-  "android": "v1.9.1-android-prueba15",
+  "android": "v1.9.1-beta",
   "notas": "Arreglado: en el celular, al tocar una canción a veces no sonaba hasta abrir y cerrar Reproduciendo (el sonido esperaba la imagen del video escondido). Con la pantalla apagada tampoco se frena."
 }
