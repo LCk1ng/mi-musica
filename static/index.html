@@ -415,6 +415,53 @@
     #intro *, #intro { animation-duration:.01s !important; animation-delay:0s !important; animation-iteration-count:1 !important; }
     #intro .texto { clip-path:none; }
   }
+  /* ---------- Listas, perfil del canal y "cargar más" ---------- */
+  .sub .canal { cursor:pointer; }
+  html:not(.movil) .sub .canal:hover { color:var(--texto); text-decoration:underline; }
+  #canalAhora { cursor:pointer; }
+  html:not(.movil) #canalAhora:hover { color:var(--texto); text-decoration:underline; }
+  .sensor { padding:18px 10px !important; font-size:13px; }
+  .artista { display:flex; align-items:center; gap:14px; padding:10px 8px; margin:0 0 8px; border-radius:12px; background:#1c1c24; cursor:pointer; }
+  .artista:hover { background:var(--panel); }
+  .artista .ir { font-size:13px; color:var(--acento); flex:none; padding-right:6px; }
+  .foto-canal { width:56px; height:56px; border-radius:50%; flex:none; background:var(--degradado); display:grid; place-items:center;
+    font-size:22px; font-weight:800; color:#fff; overflow:hidden; }
+  .foto-canal img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cab-vista { padding:4px 8px 2px; }
+  .cab-vista .volver { display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--suave); padding:6px 4px; min-height:36px; }
+  .cab-vista .volver:hover { color:var(--texto); }
+  .cab-top { display:flex; align-items:center; gap:16px; margin:6px 0 12px; min-width:0; }
+  .cab-top > div:last-child { min-width:0; }
+  .cab-top .foto-canal, .cab-top .portada-lista { width:84px; height:84px; font-size:32px; }
+  .cab-top h2 { margin:0 0 4px; font-size:21px; line-height:1.2; overflow-wrap:anywhere; }
+  .cab-top .sub { white-space:normal; }
+  .cab-vista .herr { padding:0 0 10px; }
+  .chip.grande { min-height:34px; padding:0 15px; font-size:13px; }
+  .chip.play { background:var(--texto); color:#000; font-weight:600; }
+  .chip.peligro { color:#fca5a5; }
+  .portada-lista { width:56px; height:56px; border-radius:8px; flex:none; overflow:hidden; display:grid; grid-template-columns:1fr 1fr;
+    background:linear-gradient(135deg,#8b5cf6,#ec4899); color:#fff; }
+  .portada-lista img { width:100%; height:100%; object-fit:cover; display:block; }
+  .portada-lista.una img { grid-column:1 / -1; }
+  .portada-lista .nota { grid-column:1 / -1; display:grid; place-items:center; }
+  .lista-item { display:flex; align-items:center; gap:14px; padding:8px; border-radius:10px; cursor:pointer; }
+  .lista-item:hover { background:var(--panel); }
+  .lista-item .titulo { font-size:15px; font-weight:600; }
+  #menuOpc { z-index:70; max-width:min(330px, calc(100vw - 16px)); }
+  #menuOpc > button { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #menuOpc .cab { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.movil .menu > button { min-height:46px; font-size:15px; }
+  #dLista { width:min(440px, calc(100% - 24px)); padding:0; border:1px solid var(--borde); border-radius:20px; background:#1f1f27; color:var(--texto); }
+  #dLista::backdrop { background:#000b; }
+  #fLista { display:flex; flex-direction:column; gap:14px; padding:22px 20px 20px; }
+  #fLista h2 { margin:0; font-size:19px; }
+  .dl-ideas { display:flex; flex-wrap:wrap; gap:8px; }
+  .dl-ideas button { min-height:36px; padding:0 14px; border-radius:999px; background:#2b2b36; font-size:13px; }
+  .dl-ideas button:hover { background:#3a3a48; }
+  #dlCancelar { background:#2b2b36; }
+  #dlGuardar { background:var(--degradado); color:#fff; }
+  html.movil nav { grid-template-columns:repeat(5, 1fr); }
+  #mLista { width:44px; height:44px; display:grid; place-items:center; color:var(--suave); flex:none; }
 </style>
 </head>
 <body>
@@ -464,6 +511,7 @@
       <button data-tab="resultados" class="activo">Resultados</button>
       <button data-tab="cola">Cola</button>
       <button data-tab="favoritos">Favoritos</button>
+      <button data-tab="listas">🎶 Listas</button>
       <button data-tab="descargas">⬇ Descargas</button>
       <button data-tab="recomendados">✨ Para ti</button>
     </nav>
@@ -527,6 +575,7 @@
   </div>
   <div class="der">
     <button class="ico" id="bDescargar" title="Descargar lo que suena">⬇</button>
+    <button class="ico" id="bGuardarLista" title="Guardar en una lista">🎶</button>
     <button class="ico" id="bLetra" title="Letra (L)">🎤</button>
     <button class="ico" id="bEq" title="Ecualizador (E)">🎚️</button>
     <button class="ico" id="bDormir" title="Temporizador para dormir">😴<small id="tDormir"></small></button>
@@ -540,6 +589,19 @@
   <button data-tipo="video">🎬 Video (MP4)</button>
 </div>
 <div id="toast"></div>
+<div class="menu" id="menuOpc" role="menu"></div>
+<dialog id="dLista" aria-labelledby="dlTitulo">
+  <form id="fLista" method="dialog">
+    <h2 id="dlTitulo">Nueva lista</h2>
+    <label class="op-campo">Nombre de la lista
+      <input id="dlNombre" type="text" maxlength="60" required autocomplete="off" placeholder="Ej.: Cumbia, Salsa, Para el carro…"></label>
+    <div class="dl-ideas" id="dlIdeas" aria-label="Ideas"></div>
+    <div class="op-botones">
+      <button type="button" id="dlCancelar">Cancelar</button>
+      <button type="submit" id="dlGuardar">Crear</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dOpinar" aria-labelledby="opTitulo">
   <form id="fOpinar" method="dialog">
     <h2 id="opTitulo">Cuéntanos qué piensas</h2>
@@ -602,6 +664,10 @@ const estado = {
   cola: JSON.parse(localStorage.getItem('cola') || '[]'),
   pos: Number(localStorage.getItem('pos') ?? -1),
   favoritos: JSON.parse(localStorage.getItem('favoritos') || '[]'),
+  listas: JSON.parse(localStorage.getItem('listas') || '[]'),   // [{id, nombre, canciones}] (como YouTube Music)
+  listaId: null,          // la lista abierta en la pestaña Listas
+  perfil: null,           // el canal o artista abierto (como entrar a su canal)
+  busqueda: null,         // {q, tipo, sig, canales}: sig = para cargar más al bajar
   descargas: [],          // lo que ya está en tu PC
   recomendados: [],       // videos parecidos a lo que suena (como en YouTube)
   trabajos: {},           // descargas en curso
@@ -619,8 +685,9 @@ let activo = audioEl;      // el que suena ahora (audio o video)
 let quiereSonar = false;   // si el usuario quiere que esté sonando
 let arrastrando = false;
 // Recomendados (videos parecidos) y controles de la pantalla bloqueada del celular
-const recos = { id: '', lista: [], cargando: false, auto: localStorage.getItem('autoReco') !== 'no' };
-const limpiar = ({ id, titulo, canal, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, duracion, miniatura, en_vivo });
+const recos = { id: '', lista: [], sig: null, cargando: false, auto: localStorage.getItem('autoReco') !== 'no' };
+const limpiar = ({ id, titulo, canal, canal_id, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, canal_id: canal_id || '', duracion, miniatura, en_vivo });
+const MOVIL = () => document.documentElement.classList.contains('movil');
 let pintarRecos = () => { if (estado.tab === 'recomendados') pintar(); };
 const SISTEMA = APP_ANDROID && !!window.MusicaFVApp.estadoMusica;
 let avisoSistema = 0, esperandoDatos = false;
@@ -629,6 +696,7 @@ function guardar() {
   localStorage.setItem('cola', JSON.stringify(estado.cola));
   localStorage.setItem('pos', estado.pos);
   localStorage.setItem('favoritos', JSON.stringify(estado.favoritos));
+  localStorage.setItem('listas', JSON.stringify(estado.listas));
   localStorage.setItem('conVideo', estado.conVideo ? 'si' : 'no');
 }
 const tiempo = (s) => { s = Math.floor(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = String(s % 60).padStart(2, '0');
@@ -637,65 +705,409 @@ const esFav = (id) => estado.favoritos.some((c) => c.id === id);
 const actual = () => estado.cola[estado.pos];
 
 /* ---------- Lista ---------- */
+let vistaPintada = '';                 // para volver arriba solo cuando cambia lo que se ve
+let agregarRecos = () => {};           // celular: agrega recomendados al bajar (debajo del video)
+let alAbrirPerfil = () => {};          // celular: el botón Atrás vuelve
+let alAbrirLista = () => {};
+const listaAbierta = () => (estado.tab === 'listas' && estado.listas.find((l) => l.id === estado.listaId)) || null;
+
 function itemsVisibles() {
-  if (estado.tab !== 'descargas') return estado[estado.tab];
-  return estado.descargas.filter((d) => estado.filtroDesc === 'todo' || d.tipo === estado.filtroDesc);
+  if (estado.tab === 'descargas') return estado.descargas.filter((d) => estado.filtroDesc === 'todo' || d.tipo === estado.filtroDesc);
+  if (estado.tab === 'listas') { const l = listaAbierta(); return l ? l.canciones : []; }
+  if (estado.tab === 'perfil') return estado.perfil ? estado.perfil.items : [];
+  return estado[estado.tab] || [];
+}
+function claveVista() {
+  return estado.tab + '|' + (estado.tab === 'listas' ? estado.listaId : estado.tab === 'perfil' && estado.perfil ? estado.perfil.id + estado.perfil.orden
+    : estado.tab === 'resultados' && estado.busqueda ? estado.busqueda.q + estado.busqueda.tipo : '');
 }
 function pintar() {
   const lista = $('#lista');
+  const clave = claveVista(), arriba = clave === vistaPintada ? lista.scrollTop : 0;
+  vistaPintada = clave;
   const items = itemsVisibles();
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.tab === estado.tab));
+  lista.innerHTML = '';
+  if (estado.tab === 'descargas') lista.append(herramientasDescargas());
+  if (estado.tab === 'recomendados') { const h = document.createElement('div'); h.className = 'herr'; h.append(interruptorAuto()); lista.append(h); }
+  if (estado.tab === 'resultados' && estado.busqueda) estado.busqueda.canales.forEach((k) => lista.append(tarjetaCanal(k)));
+  if (estado.tab === 'perfil' && estado.perfil) lista.append(cabeceraPerfil());
+  if (estado.tab === 'listas') {
+    if (!listaAbierta()) { pintarMisListas(lista); lista.scrollTop = arriba; return; }
+    lista.append(cabeceraLista(listaAbierta()));
+  }
   if (!items.length) {
+    const p = estado.perfil;
     const msg = { resultados: 'Busca algo arriba para empezar.<br>Sin anuncios. 🎧',
       cola: 'La cola está vacía.<br>Toca ➕ en una canción para agregarla.',
       favoritos: 'Aún no tienes favoritos.<br>Toca ♡ en una canción para guardarla.',
       descargas: 'Aún no descargaste nada.<br>Toca ⬇ en una canción que te guste.',
+      listas: 'Esta lista está vacía.<br>Toca ⋮ en una canción y elige «Guardar en una lista».',
+      perfil: !p || p.cargando ? 'Cargando el canal…' : p.error ? 'No se pudo abrir el canal. Revisa tu internet.' : 'Este canal no tiene videos.',
       recomendados: recos.cargando ? 'Buscando videos parecidos…' : 'Pon una canción y aquí saldrán videos parecidos,<br>como en YouTube.' };
-    lista.innerHTML = (estado.tab === 'descargas' ? '' : '') + `<div class="vacio">${msg[estado.tab]}</div>`;
-    if (estado.tab === 'descargas') lista.prepend(herramientasDescargas());
-    if (estado.tab === 'recomendados') lista.prepend(interruptorAuto());
+    lista.insertAdjacentHTML('beforeend', `<div class="vacio">${msg[estado.tab] || ''}</div>`);
     return;
   }
-  lista.innerHTML = '';
-  if (estado.tab === 'descargas') lista.append(herramientasDescargas());
-  if (estado.tab === 'recomendados') { const h = document.createElement('div'); h.className = 'herr'; h.append(interruptorAuto()); lista.append(h); }
-  items.forEach((c, i) => {
-    const fila = document.createElement('div');
-    fila.className = 'fila' + (actual() && actual().id === c.id ? ' sonando' : '');
-    fila.innerHTML = `<img loading="lazy" alt=""><div class="info"><div class="titulo"></div><div class="sub"></div></div>`;
-    fila.querySelector('img').src = c.miniatura;
-    fila.querySelector('.titulo').textContent = c.titulo;
-    fila.querySelector('.titulo').title = c.titulo;
-    fila.querySelector('.sub').textContent = [c.canal, c.duracion ? tiempo(c.duracion) : ''].filter(Boolean).join(' · ');
-    if (c.en_vivo) {
-      const et = document.createElement('span');
-      et.className = 'etiqueta vivo'; et.textContent = '● EN VIVO';
-      fila.querySelector('.sub').prepend(et);
-    }
-    if (estado.tab === 'descargas') {
-      const et = document.createElement('span');
-      et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? (APP_ANDROID ? 'M4A' : 'MP3') : 'MP4';
-      fila.querySelector('.sub').prepend(et);
-    }
-    fila.querySelector('.info').onclick = () => tocarDesdeLista(i);
-    let espera;
-    fila.onmouseenter = () => { espera = setTimeout(() => prepararCanciones([c]), 350); };
-    fila.onmouseleave = () => clearTimeout(espera);
-    fila.querySelector('img').onclick = () => tocarDesdeLista(i);
-    const fav = boton(esFav(c.id) ? '♥' : '♡', 'Favorito', () => alternarFav(c));
-    if (esFav(c.id)) fav.classList.add('fav');
-    fila.append(fav);
-    if (estado.tab === 'descargas') {
-      fila.append(boton('🗑', 'Borrar de tu PC', () => borrarDescarga(c)));
-      lista.append(fila);
+  items.forEach((c, i) => lista.append(filaDe(c, i)));
+  ponerSensor(lista);
+  lista.scrollTop = arriba;
+}
+function filaDe(c, i) {
+  const fila = document.createElement('div');
+  fila.className = 'fila' + (actual() && actual().id === c.id ? ' sonando' : '');
+  fila.innerHTML = `<img loading="lazy" alt=""><div class="info"><div class="titulo"></div><div class="sub"></div></div>`;
+  fila.querySelector('img').src = c.miniatura;
+  fila.querySelector('.titulo').textContent = c.titulo;
+  fila.querySelector('.titulo').title = c.titulo;
+  const sub = fila.querySelector('.sub');
+  const resto = [c.detalle, c.duracion ? tiempo(c.duracion) : ''].filter(Boolean).join(' · ');
+  if (c.canal && estado.tab !== 'perfil') {   // en el perfil todas son del mismo canal
+    const k = document.createElement('span');
+    k.className = 'canal'; k.textContent = c.canal; k.title = 'Ver el canal de ' + c.canal;
+    if (!MOVIL()) k.onclick = (e) => { e.stopPropagation(); abrirCanal(c); };
+    sub.append(k, resto ? ' · ' + resto : '');
+  } else sub.textContent = resto;
+  if (c.en_vivo) {
+    const et = document.createElement('span');
+    et.className = 'etiqueta vivo'; et.textContent = '● EN VIVO';
+    sub.prepend(et);
+  }
+  if (estado.tab === 'descargas') {
+    const et = document.createElement('span');
+    et.className = 'etiqueta ' + c.tipo; et.textContent = c.tipo === 'audio' ? (APP_ANDROID ? 'M4A' : 'MP3') : 'MP4';
+    sub.prepend(et);
+  }
+  fila.querySelector('.info').onclick = () => tocarDesdeLista(i);
+  let espera;
+  fila.onmouseenter = () => { espera = setTimeout(() => prepararCanciones([c]), 350); };
+  fila.onmouseleave = () => clearTimeout(espera);
+  fila.querySelector('img').onclick = () => tocarDesdeLista(i);
+  const fav = boton(esFav(c.id) ? '♥' : '♡', 'Favorito', () => alternarFav(c));
+  if (esFav(c.id)) fav.classList.add('fav');
+  fila.append(fav);
+  if (estado.tab === 'descargas') {
+    fila.append(botonOpciones(c), boton('🗑', 'Borrar de tu PC', () => borrarDescarga(c)));
+    return fila;
+  }
+  if (!c.en_vivo) fila.append(botonDescarga(c));   // una transmision en vivo no se puede descargar
+  if (estado.tab === 'cola') fila.append(boton('✕', 'Quitar de la cola', () => quitarDeCola(i)));
+  else fila.append(boton('➕', 'Agregar a la cola', () => { estado.cola.push(limpiar(c)); guardar(); aviso('Agregada a la cola'); }));
+  fila.append(botonOpciones(c));
+  return fila;
+}
+
+/* ---------- Cargar más al bajar (como YouTube) ---------- */
+const sensorLista = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting)) cargarMas(estado.tab); },
+  { root: $('#lista'), rootMargin: '0px 0px 900px 0px' });
+function paginaDe(tab) {
+  if (tab === 'resultados') return estado.busqueda;
+  if (tab === 'recomendados') return recos.id ? recos : null;
+  if (tab === 'perfil') return estado.perfil;
+  return null;
+}
+function itemsDe(tab) {
+  return tab === 'resultados' ? estado.resultados : tab === 'recomendados' ? recos.lista : tab === 'perfil' && estado.perfil ? estado.perfil.items : [];
+}
+function ponerSensor(lista) {
+  sensorLista.disconnect();
+  const p = paginaDe(estado.tab);
+  if (!p || !p.sig) return;
+  const s = document.createElement('div');
+  s.className = 'vacio sensor'; s.textContent = 'Cargando más…';
+  lista.append(s);
+  sensorLista.observe(s);
+}
+async function cargarMas(tab) {
+  const p = paginaDe(tab);
+  if (!p || !p.sig || p.pidiendo) return;
+  p.pidiendo = true;
+  const sig = p.sig, e = encodeURIComponent;
+  const url = tab === 'resultados' ? `/api/buscar?q=${e(p.q)}${p.tipo === 'canciones' ? '&tipo=canciones' : ''}&sig=${e(sig)}`
+    : tab === 'recomendados' ? `/api/relacionados/${recos.id}?sig=${e(sig)}`
+    : `/api/canal/${p.id}?orden=${p.orden}&sig=${e(sig)}`;
+  let r = null;
+  try { r = await (await fetch(url)).json(); } catch {}
+  if (paginaDe(tab) !== p || p.sig !== sig) { p.pidiendo = false; return; }   // ya cambió la búsqueda, canción o canal
+  p.pidiendo = false;
+  if (!r || !Array.isArray(r.items)) {   // falló: se reintenta un par de veces
+    p.fallos = (p.fallos || 0) + 1;
+    if (p.fallos < 3) setTimeout(() => cargarMas(tab), 1500 * p.fallos);
+    else { p.sig = null; $('#lista .sensor')?.remove(); document.querySelector('#mRecos .sensor')?.remove(); }
+    return;
+  }
+  p.fallos = 0;
+  const arr = itemsDe(tab), ya = new Set(arr.map((x) => x.id)), desde = arr.length;
+  for (const x of r.items) if (!ya.has(x.id)) { ya.add(x.id); arr.push(x); }
+  p.sig = r.sig || null;
+  if (tab === estado.tab) agregarFilas(desde);
+  if (tab === 'recomendados') agregarRecos(desde);
+  if (arr.length === desde && p.sig) cargarMas(tab);   // vinieron repetidos: la siguiente
+}
+function agregarFilas(desde) {
+  const lista = $('#lista');
+  lista.querySelector('.sensor')?.remove();
+  const items = itemsVisibles();
+  if (!desde && items.length) { pintar(); return; }
+  for (let i = desde; i < items.length; i++) lista.append(filaDe(items[i], i));
+  ponerSensor(lista);
+}
+
+/* ---------- Menú ⋮ de cada canción: cola, listas y canal ---------- */
+function botonOpciones(c) {
+  const b = boton('⋮', 'Más opciones', () => {});
+  b.onclick = (e) => { e.stopPropagation(); abrirOpciones(c, b); };
+  return b;
+}
+function ubicarMenu(m, ancla) {
+  document.querySelectorAll('.menu.abierto').forEach((x) => x !== m && x.classList.remove('abierto'));
+  m.classList.add('abierto');
+  const r = ancla.getBoundingClientRect(), alto = m.offsetHeight, ancho = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.right - ancho, innerWidth - ancho - 8)) + 'px';
+  m.style.top = Math.max(8, r.bottom + alto + 8 > innerHeight ? r.top - alto - 6 : r.bottom + 6) + 'px';
+}
+function itemMenu(m, txt, fn, quedarse = false) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = txt;
+  b.onclick = (e) => { if (quedarse) e.stopPropagation(); else m.classList.remove('abierto'); fn(); };
+  m.append(b);
+  return b;
+}
+function cabMenu(m, txt) {
+  m.innerHTML = '';
+  const d = document.createElement('div');
+  d.className = 'cab'; d.textContent = txt;
+  m.append(d);
+}
+function abrirOpciones(c, ancla) {
+  const m = $('#menuOpc');
+  cabMenu(m, c.titulo);
+  if (actual() && actual().id !== c.id) itemMenu(m, '▶  Sonar después de esta', () => { estado.cola.splice(estado.pos + 1, 0, limpiar(c)); guardar(); toast('Sonará después de esta'); });
+  if (estado.tab !== 'cola') itemMenu(m, '➕  Agregar a la cola', () => { estado.cola.push(limpiar(c)); guardar(); toast('Agregada a la cola'); });
+  itemMenu(m, '🎶  Guardar en una lista', () => menuListas(c, ancla), true);
+  const l = listaAbierta();
+  if (l) itemMenu(m, '✕  Quitar de esta lista', () => quitarDeLista(l, c));
+  if (c.canal_id || c.canal) itemMenu(m, '👤  Ir al canal' + (c.canal && estado.tab !== 'perfil' ? ': ' + c.canal : ''), () => abrirCanal(c));
+  ubicarMenu(m, ancla);
+}
+
+/* ---------- Listas (como en YouTube Music): guarda tus canciones por género ---------- */
+const IDEAS_LISTA = ['Cumbia', 'Salsa', 'Chicha', 'Huayno', 'Baladas', 'Reggaetón', 'Rock', 'Para bailar', 'Para el carro', 'Románticas'];
+function menuListas(c, ancla) {
+  const m = $('#menuOpc');
+  cabMenu(m, 'Guardar en…');
+  for (const l of estado.listas) {
+    const esta = l.canciones.some((x) => x.id === c.id);
+    itemMenu(m, (esta ? '✓  ' : '      ') + l.nombre, () => {
+      if (esta) quitarDeLista(l, c); else { l.canciones.push(limpiar(c)); guardar(); toast(`Guardada en «${l.nombre}»`); if (estado.tab === 'listas') pintar(); }
+    });
+  }
+  itemMenu(m, '＋  Nueva lista…', async () => {
+    const nombre = await pedirNombre('Nueva lista', '', 'Crear y guardar');
+    if (!nombre) return;
+    const l = crearLista(nombre);
+    l.canciones.push(limpiar(c)); guardar();
+    toast(`Guardada en «${l.nombre}»`);
+    if (estado.tab === 'listas') pintar();
+  });
+  ubicarMenu(m, ancla);
+}
+function crearLista(nombre) {
+  const l = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nombre, canciones: [] };
+  estado.listas.push(l); guardar();
+  return l;
+}
+function quitarDeLista(l, c) {
+  l.canciones = l.canciones.filter((x) => x.id !== c.id);
+  guardar(); toast(`Quitada de «${l.nombre}»`);
+  if (estado.tab === 'listas') pintar();
+}
+let nombreListo = null;
+function pedirNombre(titulo, inicial, textoBoton) {
+  const d = $('#dLista');
+  $('#dlTitulo').textContent = titulo;
+  $('#dlGuardar').textContent = textoBoton;
+  $('#dlNombre').value = inicial;
+  const ideas = $('#dlIdeas');
+  ideas.innerHTML = '';
+  if (!inicial) IDEAS_LISTA.filter((n) => !estado.listas.some((l) => l.nombre.toLowerCase() === n.toLowerCase())).slice(0, 8).forEach((n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = n;
+    b.onclick = () => { $('#dlNombre').value = n; $('#dlNombre').focus(); };
+    ideas.append(b);
+  });
+  ideas.hidden = !ideas.children.length;
+  d.showModal();
+  setTimeout(() => $('#dlNombre').focus(), 50);
+  return new Promise((ok) => { nombreListo = ok; });
+}
+function cerrarNombre(valor) {
+  const ok = nombreListo; nombreListo = null;
+  if ($('#dLista').open) $('#dLista').close();
+  if (ok) ok(valor);
+}
+$('#fLista').onsubmit = (e) => { e.preventDefault(); const v = $('#dlNombre').value.trim().slice(0, 60); if (v) cerrarNombre(v); };
+$('#dlCancelar').onclick = () => cerrarNombre(null);
+$('#dLista').addEventListener('close', () => cerrarNombre(null));
+$('#dLista').addEventListener('click', (e) => { if (e.target === e.currentTarget) cerrarNombre(null); });
+
+function portadaLista(l) {
+  const d = document.createElement('div');
+  d.className = 'portada-lista';
+  const fotos = [...new Set(l.canciones.map((c) => c.miniatura).filter(Boolean))];
+  if (fotos.length >= 4) fotos.slice(0, 4).forEach((f) => { const i = document.createElement('img'); i.loading = 'lazy'; i.alt = ''; i.src = f; d.append(i); });
+  else if (fotos.length) { d.classList.add('una'); const i = document.createElement('img'); i.alt = ''; i.src = fotos[0]; d.append(i); }
+  else d.innerHTML = `<span class="nota">${icono('listas', 26)}</span>`;
+  return d;
+}
+const cuantas = (n) => n === 1 ? '1 canción' : `${n} canciones`;
+function pintarMisListas(lista) {
+  const h = document.createElement('div');
+  h.className = 'herr';
+  const nueva = document.createElement('button');
+  nueva.className = 'chip grande play'; nueva.textContent = '＋ Nueva lista';
+  nueva.onclick = async () => { const n = await pedirNombre('Nueva lista', '', 'Crear'); if (n) { crearLista(n); pintar(); } };
+  h.append(nueva);
+  lista.append(h);
+  if (!estado.listas.length) {
+    lista.insertAdjacentHTML('beforeend', '<div class="vacio">Aún no tienes listas.<br>Crea una para guardar tus canciones por género:<br>cumbia, salsa, baladas… 🎶</div>');
+    return;
+  }
+  for (const l of estado.listas) {
+    const f = document.createElement('div');
+    f.className = 'lista-item'; f.setAttribute('role', 'button'); f.tabIndex = 0;
+    f.innerHTML = '<div class="info"><div class="titulo"></div><div class="sub"></div></div>';
+    f.prepend(portadaLista(l));
+    f.querySelector('.titulo').textContent = l.nombre;
+    f.querySelector('.sub').textContent = cuantas(l.canciones.length);
+    f.onclick = () => abrirLista(l.id);
+    f.onkeydown = (e) => { if (e.key === 'Enter') abrirLista(l.id); };
+    lista.append(f);
+  }
+}
+function abrirLista(id) {
+  estado.tab = 'listas'; estado.listaId = id;
+  alAbrirLista();
+  pintar();
+}
+function cerrarLista() { estado.listaId = null; pintar(); }
+function sonarTodo(items, mezclar) {
+  if (!items.length) return;
+  const lista = items.map(limpiar);
+  if (mezclar) for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
+  estado.cola = lista;
+  reproducir(0);
+}
+function chipBoton(txt, clase, fn) {
+  const b = document.createElement('button');
+  b.className = 'chip grande ' + clase; b.textContent = txt;
+  b.onclick = (e) => { e.stopPropagation(); fn(b); };
+  return b;
+}
+function cabeceraLista(l) {
+  const d = document.createElement('div');
+  d.className = 'cab-vista';
+  d.innerHTML = '<button class="volver">‹ Mis listas</button><div class="cab-top"><div><h2></h2><div class="sub"></div></div></div><div class="herr"></div>';
+  d.querySelector('.volver').onclick = () => { if (MOVIL() && history.state && history.state.m === 'lista') history.back(); else cerrarLista(); };
+  d.querySelector('.cab-top').prepend(portadaLista(l));
+  d.querySelector('h2').textContent = l.nombre;
+  const total = l.canciones.reduce((t, c) => t + (c.duracion || 0), 0);
+  d.querySelector('.sub').textContent = cuantas(l.canciones.length) + (total ? ' · ' + tiempo(total) : '');
+  const h = d.querySelector('.herr');
+  if (l.canciones.length) h.append(chipBoton('▶ Reproducir', 'play', () => sonarTodo(l.canciones, false)),
+    chipBoton('🔀 Aleatorio', '', () => sonarTodo(l.canciones, true)));
+  h.append(chipBoton('✏️ Renombrar', '', async () => {
+    const n = await pedirNombre('Cambiar nombre', l.nombre, 'Guardar');
+    if (n) { l.nombre = n; guardar(); pintar(); }
+  }));
+  h.append(chipBoton('🗑 Borrar lista', 'peligro', (b) => {   // pide un segundo toque en vez de una ventana de confirmación
+    if (b.dataset.seguro) {
+      estado.listas = estado.listas.filter((x) => x !== l); guardar();
+      toast(`Lista «${l.nombre}» borrada`);
+      if (MOVIL() && history.state && history.state.m === 'lista') history.back(); else cerrarLista();
       return;
     }
-    if (!c.en_vivo) fila.append(botonDescarga(c));   // una transmision en vivo no se puede descargar
-    if (estado.tab === 'cola') fila.append(boton('✕', 'Quitar de la cola', () => quitarDeCola(i)));
-    else fila.append(boton('➕', 'Agregar a la cola', () => { estado.cola.push(c); guardar(); aviso('Agregada a la cola'); }));
-    lista.append(fila);
-  });
+    b.dataset.seguro = '1'; b.textContent = '¿Seguro? Toca otra vez';
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.seguro; b.textContent = '🗑 Borrar lista'; } }, 3500);
+  }));
+  return d;
 }
+
+/* ---------- Perfil del canal o artista (ver todo lo que subió, los más vistos primero) ---------- */
+function fotoCanal(nombre, foto) {
+  const d = document.createElement('div');
+  d.className = 'foto-canal';
+  if (foto) { const i = document.createElement('img'); i.alt = ''; i.src = foto; d.append(i); }
+  else d.textContent = (nombre || '?').trim().charAt(0).toUpperCase();
+  return d;
+}
+function tarjetaCanal(k) {
+  const d = document.createElement('div');
+  d.className = 'artista'; d.setAttribute('role', 'button'); d.tabIndex = 0;
+  d.innerHTML = '<div class="info"><div class="titulo"></div><div class="sub"></div></div><span class="ir">Ver canal ›</span>';
+  d.prepend(fotoCanal(k.nombre, k.foto));
+  d.querySelector('.titulo').textContent = k.nombre;
+  d.querySelector('.sub').textContent = k.subs || 'Canal · artista';
+  d.onclick = () => abrirCanal({ canal_id: k.id, canal: k.nombre, foto: k.foto });
+  d.onkeydown = (e) => { if (e.key === 'Enter') d.onclick(); };
+  return d;
+}
+async function abrirCanal(c) {
+  if (!c || (!c.canal_id && !c.id)) return;
+  const volverA = estado.tab === 'perfil' && estado.perfil ? estado.perfil.volverA : estado.tab;
+  const p = { id: c.canal_id || '', nombre: c.canal || 'Canal', foto: c.foto || '', subs: '', orden: 'populares',
+    items: [], sig: null, cargando: true, error: false, volverA };
+  estado.perfil = p; estado.tab = 'perfil';
+  alAbrirPerfil();
+  pintar();
+  try {
+    if (!p.id) {   // canciones guardadas antes no traen el canal: se le pregunta a YouTube
+      const r = await (await fetch('/api/canal-de/' + c.id)).json();
+      if (!r.id) throw new Error('sin canal');
+      p.id = r.id;
+    }
+    await cargarPerfil(p);
+  } catch {
+    if (estado.perfil === p) { p.cargando = false; p.error = true; if (estado.tab === 'perfil') pintar(); }
+  }
+}
+async function cargarPerfil(p) {
+  const orden = p.orden;
+  p.items = []; p.sig = null; p.cargando = true; p.error = false; p.fallos = 0;
+  if (estado.tab === 'perfil' && estado.perfil === p) pintar();
+  const r = await (await fetch(`/api/canal/${p.id}?orden=${orden}`)).json();
+  if (estado.perfil !== p || p.orden !== orden) return;
+  if (!r || r.error) throw new Error('canal');
+  Object.assign(p, { nombre: r.nombre || p.nombre, foto: r.foto || p.foto, subs: r.subs || '', items: r.items || [], sig: r.sig || null, cargando: false });
+  if (estado.tab === 'perfil') pintar();
+}
+function salirPerfil() {
+  const p = estado.perfil;
+  estado.tab = p && p.volverA && p.volverA !== 'perfil' ? p.volverA : 'resultados';
+  pintar();
+}
+function cabeceraPerfil() {
+  const p = estado.perfil;
+  const d = document.createElement('div');
+  d.className = 'cab-vista';
+  d.innerHTML = '<button class="volver">‹ Volver</button><div class="cab-top"><div><h2></h2><div class="sub"></div></div></div><div class="herr"></div>';
+  d.querySelector('.volver').onclick = () => { if (MOVIL() && history.state && history.state.m === 'perfil') history.back(); else salirPerfil(); };
+  d.querySelector('.cab-top').prepend(fotoCanal(p.nombre, p.foto));
+  d.querySelector('h2').textContent = p.nombre;
+  d.querySelector('.sub').textContent = p.subs;
+  const h = d.querySelector('.herr');
+  for (const [orden, txt] of [['populares', '🔥 Más vistos'], ['recientes', '🕒 Recientes']]) {
+    const b = chipBoton(txt, p.orden === orden ? 'activo' : '', () => {
+      if (p.orden === orden || !p.id) return;
+      p.orden = orden;
+      cargarPerfil(p).catch(() => { if (estado.perfil === p) { p.cargando = false; p.error = true; if (estado.tab === 'perfil') pintar(); } });
+    });
+    h.append(b);
+  }
+  if (p.items.length) h.append(chipBoton('▶ Reproducir todo', 'play', () => sonarTodo(p.items, false)),
+    chipBoton('🔀 Aleatorio', '', () => sonarTodo(p.items, true)));
+  return d;
+}
+
 function boton(txt, titulo, fn) {
   const b = document.createElement('button');
   b.className = 'acc'; b.textContent = txt; b.title = titulo;
@@ -709,7 +1121,7 @@ function aviso(t) {
 function tocarDesdeLista(i) {
   if (estado.tab === 'cola') { reproducir(i); return; }
   if (estado.tab === 'recomendados') { tocarReco(itemsVisibles()[i]); return; }
-  estado.cola = itemsVisibles().map(({ id, titulo, canal, duracion, miniatura, en_vivo }) => ({ id, titulo, canal, duracion, miniatura, en_vivo }));
+  estado.cola = itemsVisibles().map(limpiar);
   reproducir(i);
 }
 function quitarDeCola(i) {
@@ -1438,7 +1850,14 @@ $('#bSig').onclick = siguiente;
 $('#bAnt').onclick = anterior;
 $('#bMezclar').onclick = () => { estado.mezclar = !estado.mezclar; $('#bMezclar').classList.toggle('on', estado.mezclar); };
 $('#bRepetir').onclick = () => { estado.repetir = !estado.repetir; $('#bRepetir').classList.toggle('on', estado.repetir); };
-document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { estado.tab = b.dataset.tab; pintar(); if (estado.tab === 'descargas') refrescarDescargas(); });
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+  if (b.dataset.tab === 'listas' && estado.tab === 'listas') estado.listaId = null;
+  estado.tab = b.dataset.tab; pintar(); if (estado.tab === 'descargas') refrescarDescargas();
+});
+// Tocar el nombre del artista de lo que suena = ir a su canal; 🎶 = guardar en una lista
+$('#canalAhora').onclick = () => { const c = actual(); if (c && !$('#canalAhora').textContent.startsWith('✓')) abrirCanal(c); };
+$('#canalAhora').title = 'Ver el canal';
+$('#bGuardarLista').onclick = (e) => { e.stopPropagation(); if (actual()) menuListas(actual(), e.currentTarget); else toast('Primero pon una canción'); };
 
 function pintarModo() {
   $('#bModo').classList.toggle('on', estado.conVideo);
@@ -1644,7 +2063,7 @@ document.addEventListener('click', (e) => {
 
 // Teclado: Espacio = pausa, flechas = adelantar/atrasar, F = pantalla completa
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])') || $('#dOpinar').open) return;
+  if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])') || $('#dOpinar').open || $('#dLista').open) return;
   if (e.code === 'Escape' && llena) { salirLlena(); return; }
   if (e.code === 'Space') { e.preventDefault(); playPausa(); if (llena) mostrarCapa(); }
   else if (e.code === 'ArrowRight') { e.preventDefault(); llena ? (saltar(10, 'der'), mostrarCapa()) : (activo.currentTime += 10); }
@@ -1665,12 +2084,15 @@ if ('mediaSession' in navigator) {
 /* ---------- Recomendados: videos parecidos, como debajo de los videos de YouTube ---------- */
 async function cargarRecos(c) {
   if (recos.id === c.id) return;
-  recos.id = c.id; recos.lista = []; recos.cargando = true;
-  estado.recomendados = []; pintarRecos();
-  let lista = [];
-  try { const r = await (await fetch(`/api/relacionados/${c.id}`)).json(); if (Array.isArray(r)) lista = r; } catch {}
+  recos.id = c.id; recos.lista = []; recos.sig = null; recos.pidiendo = false; recos.fallos = 0; recos.cargando = true;
+  estado.recomendados = recos.lista; pintarRecos();
+  let lista = [], sig = null;
+  try {
+    const r = await (await fetch(`/api/relacionados/${c.id}`)).json();
+    if (Array.isArray(r)) lista = r; else if (r && Array.isArray(r.items)) { lista = r.items; sig = r.sig || null; }
+  } catch {}
   if (recos.id !== c.id) return;   // ya cambió de canción
-  recos.lista = estado.recomendados = lista; recos.cargando = false;
+  recos.lista = estado.recomendados = lista; recos.sig = sig; recos.cargando = false;
   pintarRecos();
   if (quiereSonar && estado.pos === estado.cola.length - 1) prepararSiguiente();
 }
@@ -1802,15 +2224,21 @@ $('#formBuscar').onsubmit = async (e) => {
   estado.tab = 'resultados';
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.tab === 'resultados'));
   $('#lista').innerHTML = '<div class="vacio">Buscando…</div>';
+  const busq = { q, tipo: estado.tipoBusqueda, sig: null, canales: [] };
+  estado.busqueda = busq;
   try {
-    const r = await fetch('/api/buscar?q=' + encodeURIComponent(q) + (estado.tipoBusqueda === 'canciones' ? '&tipo=canciones' : ''));
+    const r = await fetch('/api/buscar?q=' + encodeURIComponent(q) + (busq.tipo === 'canciones' ? '&tipo=canciones' : ''));
     const datos = await r.json();
     if (!r.ok) throw new Error(datos.error || 'error');
-    estado.resultados = datos;
-    pintar();
-    prepararCanciones(datos.slice(0, 3));
+    if (estado.busqueda !== busq) return;   // ya buscó otra cosa
+    const items = Array.isArray(datos) ? datos : (datos.items || []);
+    busq.sig = datos.sig || null; busq.canales = datos.canales || [];
+    estado.resultados = items;
+    vistaPintada = '';
+    if (estado.tab === 'resultados') pintar();
+    prepararCanciones(items.slice(0, 3));
   } catch (err) {
-    $('#lista').innerHTML = '<div class="vacio error">No se pudo buscar. Revisa tu internet.</div>';
+    if (estado.busqueda === busq && estado.tab === 'resultados') $('#lista').innerHTML = '<div class="vacio error">No se pudo buscar. Revisa tu internet.</div>';
   }
 };
 
@@ -2083,6 +2511,9 @@ const ICONOS = {
   luna: '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
   audifonos: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',
+  listas: '<path d="M4 6h11M4 11h11M4 16h6"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M19 17.5V8l2-1"/>',
+  listaMas: '<path d="M4 6h12M4 11h12M4 16h7M18 13v8M14 17h8"/>',
+  puntos: '<circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/>',
 };
 const icono = (n, t = 24) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n] || ICONOS.mas}</svg>`;
 
@@ -2110,7 +2541,7 @@ function montarMovil() {
   pintarChips();
 
   // Íconos en vez de emojis (como en la maqueta)
-  const ICONOS_FILA = { '♥': 'corazonLleno', '♡': 'corazon', '⬇': 'descargar', '✓': 'check', '⏳': 'reloj', '✕': 'cerrar', '🗑': 'papelera', '➕': 'mas' };
+  const ICONOS_FILA = { '⋮': 'puntos', '♥': 'corazonLleno', '♡': 'corazon', '⬇': 'descargar', '✓': 'check', '⏳': 'reloj', '✕': 'cerrar', '🗑': 'papelera', '➕': 'mas' };
   boton = function (txt, titulo, fn) {
     const b = document.createElement('button');
     b.className = 'acc'; b.innerHTML = icono(ICONOS_FILA[txt], 22); b.title = titulo; b.setAttribute('aria-label', titulo);
@@ -2120,7 +2551,7 @@ function montarMovil() {
 
   // Pestañas abajo con íconos
   const nav = $('nav');
-  [['resultados', 'buscar', 'Buscar'], ['favoritos', 'corazon', 'Favoritos'], ['cola', 'cola', 'Cola'], ['descargas', 'descargar', 'Descargas']]
+  [['resultados', 'buscar', 'Buscar'], ['listas', 'listas', 'Listas'], ['favoritos', 'corazon', 'Favoritos'], ['cola', 'cola', 'Cola'], ['descargas', 'descargar', 'Descargas']]
     .forEach(([t, ic, txt]) => { const b = nav.querySelector(`[data-tab="${t}"]`); b.innerHTML = icono(ic) + `<span>${txt}</span>`; nav.append(b); });
 
   // Mini reproductor
@@ -2139,7 +2570,7 @@ function montarMovil() {
       <div class="mDesde"><small>Sonando desde</small><b id="mDesde"></b></div><span style="width:44px"></span></div>
     <div id="hEscenario"></div>
     <div id="mSeg" role="group" aria-label="Modo"><button data-v="1">${icono('video', 18)}Video</button><button data-v="0">${icono('audifonos', 18)}Solo audio</button></div>
-    <div class="mTit"><div id="hInfo"></div><button id="mFav" aria-label="Favorito">${icono('corazon', 26)}</button></div>
+    <div class="mTit"><div id="hInfo"></div><button id="mLista" aria-label="Guardar en una lista" title="Guardar en una lista">${icono('listaMas', 24)}</button><button id="mFav" aria-label="Favorito">${icono('corazon', 26)}</button></div>
     <div id="hBarra"></div><div id="hControles"></div><div id="mTiles"></div>
     <section id="mRecos" aria-label="A continuación"><div class="cab"><b>A continuación</b><span id="mAuto"></span></div><div class="lista"></div></section>`;
   document.body.append(repro);
@@ -2150,6 +2581,30 @@ function montarMovil() {
   $('#mCerrar').onclick = cerrarArriba;
   nav.querySelector('[data-tab="recomendados"]').remove();   // en el celular van debajo del video
   $('#mAuto').replaceWith(interruptorAuto());
+  const sensorRecos = new IntersectionObserver((ents) => { if (ents.some((e) => e.isIntersecting)) cargarMas('recomendados'); },
+    { root: repro, rootMargin: '0px 0px 900px 0px' });
+  function recoDe(c) {
+    const f = document.createElement('div');
+    f.className = 'reco';
+    f.innerHTML = `<div class="mini"><img loading="lazy" alt=""><span></span></div><div class="info"><div class="titulo"></div><div class="sub"></div><div class="sub"></div></div>`;
+    f.querySelector('img').src = c.miniatura;
+    const et = f.querySelector('.mini span');
+    if (c.en_vivo) { et.textContent = 'EN VIVO'; et.className = 'vivo'; } else if (c.duracion) et.textContent = tiempo(c.duracion); else et.remove();
+    f.querySelector('.titulo').textContent = c.titulo;
+    const [s1, s2] = f.querySelectorAll('.sub');
+    s1.textContent = c.canal; s2.textContent = c.detalle || '';
+    f.onclick = () => { tocarReco(c); repro.scrollTo({ top: 0, behavior: 'smooth' }); };
+    f.append(botonOpciones(c));
+    return f;
+  }
+  function sensorAbajo(caja) {
+    sensorRecos.disconnect();
+    if (!recos.sig) return;
+    const s = document.createElement('div');
+    s.className = 'vacio sensor'; s.textContent = 'Cargando más…';
+    caja.append(s);
+    sensorRecos.observe(s);
+  }
   pintarRecos = function () {
     const caja = $('#mRecos .lista');
     caja.innerHTML = '';
@@ -2157,23 +2612,19 @@ function montarMovil() {
       caja.innerHTML = `<div class="vacio">${recos.cargando ? 'Buscando videos parecidos…' : 'No hay recomendaciones (¿sin internet?)'}</div>`;
       return;
     }
-    for (const c of recos.lista) {
-      const f = document.createElement('div');
-      f.className = 'reco';
-      f.innerHTML = `<div class="mini"><img loading="lazy" alt=""><span></span></div><div class="info"><div class="titulo"></div><div class="sub"></div><div class="sub"></div></div>`;
-      f.querySelector('img').src = c.miniatura;
-      const et = f.querySelector('.mini span');
-      if (c.en_vivo) { et.textContent = 'EN VIVO'; et.className = 'vivo'; } else if (c.duracion) et.textContent = tiempo(c.duracion); else et.remove();
-      f.querySelector('.titulo').textContent = c.titulo;
-      const [s1, s2] = f.querySelectorAll('.sub');
-      s1.textContent = c.canal; s2.textContent = c.detalle || '';
-      f.onclick = () => { tocarReco(c); repro.scrollTo({ top: 0, behavior: 'smooth' }); };
-      f.append(boton('➕', 'Poner en la cola', () => { estado.cola.splice(estado.pos + 1, 0, limpiar(c)); guardar(); aviso('Sonará después de esta'); }));
-      caja.append(f);
-    }
+    for (const c of recos.lista) caja.append(recoDe(c));
+    sensorAbajo(caja);
+  };
+  agregarRecos = function (desde) {   // más recomendados al bajar, sin redibujar lo de arriba
+    const caja = $('#mRecos .lista');
+    caja.querySelector('.sensor')?.remove();
+    if (!desde) { pintarRecos(); return; }
+    for (let i = desde; i < recos.lista.length; i++) caja.append(recoDe(recos.lista[i]));
+    sensorAbajo(caja);
   };
   pintarRecos();
   $('#mFav').onclick = () => { if (actual()) alternarFav(actual()); };
+  $('#mLista').onclick = (e) => { e.stopPropagation(); if (actual()) menuListas(actual(), e.currentTarget); };
 
   const pintarSeg = () => $('#mSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('activo', (b.dataset.v === '1') === estado.conVideo));
   $('#mSeg').querySelectorAll('button').forEach((b) => b.onclick = () => { if ((b.dataset.v === '1') !== estado.conVideo) $('#bModo').click(); pintarSeg(); });
@@ -2213,12 +2664,24 @@ function montarMovil() {
     history.pushState({ m: 'repro' }, '');
   }
   function cerrarArriba() { if (history.state && history.state.m) history.back(); else { if (letraAbierta) alternarLetra(); repro.classList.remove('abierto'); } }
+  const ENCIMA = ['repro', 'letra', 'eq', 'llena'];   // pasos de la pantalla Reproduciendo
   function cerrarLocal() {   // deja abierto solo lo que corresponde al paso del historial
     const m = history.state && history.state.m;
     if (letraAbierta && m !== 'letra') alternarLetra();
     if (m !== 'eq') $('#panelEq').classList.remove('abierto');
-    if (!m) repro.classList.remove('abierto');
+    if (!ENCIMA.includes(m)) repro.classList.remove('abierto');
+    if (estado.tab === 'perfil' && m !== 'perfil' && !ENCIMA.includes(m)) salirPerfil();
+    if (!m && estado.listaId) { estado.listaId = null; if (estado.tab === 'listas') pintar(); }
   }
+  alAbrirPerfil = function () {
+    if (repro.classList.contains('abierto')) {   // desde Reproduciendo: se cierra y Atrás vuelve a la lista
+      if (letraAbierta) alternarLetra();
+      $('#panelEq').classList.remove('abierto');
+      repro.classList.remove('abierto');
+      history.replaceState({ m: 'perfil' }, '');
+    } else if (!(history.state && history.state.m === 'perfil')) history.pushState({ m: 'perfil' }, '');
+  };
+  alAbrirLista = function () { if (!(history.state && history.state.m === 'lista')) history.pushState({ m: 'lista' }, ''); };
   addEventListener('popstate', cerrarLocal);
   new MutationObserver(alCambiarVista).observe(repro, { attributes: true, attributeFilter: ['class'] });
   $('#bEq').addEventListener('click', () => {
@@ -2230,7 +2693,9 @@ function montarMovil() {
   tocarDesdeLista = function (i) {
     if (estado.tab !== 'cola') {
       desde = estado.tab === 'resultados' ? (ultimaBusqueda ? `Búsqueda: ${ultimaBusqueda}` : 'Búsqueda')
-        : estado.tab === 'favoritos' ? 'Tus favoritos' : 'Tus descargas';
+        : estado.tab === 'favoritos' ? 'Tus favoritos'
+        : estado.tab === 'perfil' && estado.perfil ? `Canal: ${estado.perfil.nombre}`
+        : estado.tab === 'listas' && listaAbierta() ? `Lista: ${listaAbierta().nombre}` : 'Tus descargas';
       localStorage.setItem('desde', desde);
     }
     tocarAntes(i);

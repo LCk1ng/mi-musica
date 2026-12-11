@@ -82,16 +82,27 @@ def inicio():
 
 @app.get("/api/buscar")
 def buscar():
+    """Busqueda. Devuelve {items, sig, canales}: 'sig' sirve para pedir mas al bajar (como YouTube)."""
     q = (request.args.get("q") or "").strip()
+    sig = request.args.get("sig") or None
     if not q:
-        return jsonify([])
+        return jsonify({"items": [], "sig": None, "canales": []})
     if request.args.get("tipo") == "canciones" and not q.startswith("http"):
         # Solo canciones (YouTube Music): la version de estudio, con caratula cuadrada
         try:
-            return jsonify([{"id": c["id"], "titulo": c["titulo"], "canal": c["artistas"], "duracion": c["duracion"],
-                             "miniatura": c["miniatura"], "en_vivo": False} for c in _ytmusic_canciones(q)])
+            lista, sig = _ytmusic_pagina(q, sig)
+            return jsonify({"items": [{"id": c["id"], "titulo": c["titulo"], "canal": c["artistas"], "canal_id": c.get("artista_id", ""),
+                                       "duracion": c["duracion"], "miniatura": c["miniatura"], "en_vivo": False} for c in lista],
+                            "sig": sig, "canales": []})
         except Exception as ex:
             return jsonify({"error": str(ex)[:200]}), 400
+    if not q.startswith("http"):
+        try:
+            return jsonify(_busqueda_youtube(q, sig))
+        except Exception:
+            if sig:
+                return jsonify({"items": [], "sig": None, "canales": []})
+            # si la forma rapida falla, se usa yt-dlp (sin "cargar mas")
     opts = dict(BASE_OPTS, extract_flat=True)
     # Si pegan un enlace (video o lista), se abre tal cual; si no, se busca.
     objetivo = q if q.startswith("http") else f"ytsearch25:{q}"
@@ -101,7 +112,7 @@ def buscar():
     except Exception as ex:
         return jsonify({"error": str(ex)[:200]}), 400
     entradas = info.get("entries") or [info]
-    return jsonify([r for r in (_limpiar(e) for e in entradas) if r])
+    return jsonify({"items": [r for r in (_limpiar(e) for e in entradas) if r], "sig": None, "canales": []})
 
 
 _sugerencias = {}   # texto -> lista (como YouTube al escribir en su buscador)
@@ -130,85 +141,348 @@ def sugerencias():
     return jsonify(lista)
 
 
-_relacionados = {}   # id -> (hora, lista): se guardan 30 min
-
-
-def _recomendados_youtube(vid):
-    """Los videos que YouTube recomienda al lado (o debajo) del video, como en su pagina."""
-    cuerpo = {"context": {"client": {"clientName": "WEB", "clientVersion": "2.20251201.01.00", "hl": "es", "gl": "PE"}},
-              "videoId": vid}
+# ---------- API interna de YouTube (la misma que usa su pagina) ----------
+def _yt(punto, cuerpo, musica=False):
+    if musica:
+        cliente, host = {"clientName": "WEB_REMIX", "clientVersion": "1.20251201.01.00", "hl": "es", "gl": "PE"}, "music.youtube.com"
+    else:
+        cliente, host = {"clientName": "WEB", "clientVersion": "2.20251201.01.00", "hl": "es", "gl": "PE"}, "www.youtube.com"
+    cuerpo = dict(cuerpo, context={"client": cliente})
     req = urllib.request.Request(
-        "https://www.youtube.com/youtubei/v1/next?prettyPrint=false",
+        f"https://{host}/youtubei/v1/{punto}?prettyPrint=false",
         data=json.dumps(cuerpo).encode(),
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Origin": "https://www.youtube.com"},
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "Origin": f"https://{host}"},
     )
-    datos = json.loads(urllib.request.urlopen(req, timeout=10).read())
-    out, vistos = [], {vid}
+    return json.loads(urllib.request.urlopen(req, timeout=12).read())
 
-    def texto(n):
-        return (n or {}).get("content") or ""
 
-    def recorrer(n):
-        if isinstance(n, dict):
-            l = n.get("lockupViewModel")
-            if l:
-                rid = l.get("contentId") or ""
-                if l.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO" and len(rid) == 11 and rid not in vistos:
-                    vistos.add(rid)
-                    meta = (l.get("metadata") or {}).get("lockupMetadataViewModel") or {}
-                    filas = (((meta.get("metadata") or {}).get("contentMetadataViewModel") or {}).get("metadataRows")) or []
-                    partes = [[texto(p.get("text")) for p in (f.get("metadataParts") or [])] for f in filas]
-                    insignias = []   # los textos sobre la miniatura: "4:03", "EN VIVO"...
-
-                    def buscar_insignias(m):
-                        if isinstance(m, dict):
-                            b = m.get("thumbnailBadgeViewModel")
-                            if isinstance(b, dict) and b.get("text"):
-                                insignias.append(b["text"])
-                            for v in m.values():
-                                buscar_insignias(v)
-                        elif isinstance(m, list):
-                            for v in m:
-                                buscar_insignias(v)
-
-                    buscar_insignias(l.get("contentImage"))
-                    dur = next((t for t in insignias if re.fullmatch(r"\d+(:\d\d){1,2}", t)), "")
-                    vivo = not dur and any(p in t.upper() for t in insignias for p in ("VIVO", "DIRECTO", "LIVE"))
-                    out.append({
-                        "id": rid,
-                        "titulo": texto(meta.get("title")) or "Sin titulo",
-                        "canal": (partes[0][0] if partes and partes[0] else ""),
-                        "detalle": " · ".join(partes[1]) if len(partes) > 1 else "",
-                        "duracion": _segundos(dur) if dur else 0,
-                        "miniatura": f"https://i.ytimg.com/vi/{rid}/mqdefault.jpg",
-                        "en_vivo": vivo,
-                    })
-                return
-            for v in n.values():
-                recorrer(v)
-        elif isinstance(n, list):
-            for v in n:
-                recorrer(v)
-
-    recorrer(((datos.get("contents") or {}).get("twoColumnWatchNextResults") or {}).get("secondaryResults") or {})
+def _todos(n, clave, out=None):
+    """Todos los valores de 'clave' en cualquier parte de la respuesta."""
+    out = [] if out is None else out
+    if isinstance(n, dict):
+        if clave in n:
+            out.append(n[clave])
+        for v in n.values():
+            _todos(v, clave, out)
+    elif isinstance(n, list):
+        for v in n:
+            _todos(v, clave, out)
     return out
+
+
+def _txt(n):
+    """Texto de un campo de YouTube ({simpleText}, {runs:[...]} o {content})."""
+    if not isinstance(n, dict):
+        return n if isinstance(n, str) else ""
+    if "simpleText" in n:
+        return n["simpleText"]
+    if "content" in n:
+        return n["content"]
+    return "".join(r.get("text", "") for r in n.get("runs") or [])
+
+
+def _vistas(txt):
+    """'5,8 M de visualizaciones' -> 5800000 ; '629 K' -> 629000 ; '1,2 mil' -> 1200."""
+    t = (txt or "").lower().replace("\xa0", " ")
+    m = re.search(r"(\d[\d.,]*)\s*(k|mil|m|mill|b)?\b", t)
+    if not m:
+        return 0
+    num, uni = m.group(1), m.group(2) or ""
+    if uni:
+        num = float(num.replace(".", "").replace(",", ".")) if num.count(",") <= 1 else 0
+    else:
+        num = float(re.sub(r"[.,]", "", num))
+    return int(num * {"k": 1e3, "mil": 1e3, "m": 1e6, "mill": 1e6, "b": 1e9}.get(uni, 1))
+
+
+def _corto(n):
+    for lim, s in ((1e9, " B"), (1e6, " M"), (1e3, " K")):
+        if n >= lim:
+            v = n / lim
+            return (f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",")) + s
+    return str(n)
+
+
+def _sig(datos):
+    """Ficha para pedir la siguiente pagina (o None si no hay mas)."""
+    fichas = [c["continuationEndpoint"]["continuationCommand"]["token"]
+              for c in _todos(datos, "continuationItemRenderer")
+              if (c.get("continuationEndpoint") or {}).get("continuationCommand")]
+    return fichas[-1] if fichas else None
+
+
+def _del_video(v):
+    """Un 'videoRenderer' (resultado de busqueda) -> fila de la app."""
+    vid = v.get("videoId") or ""
+    if len(vid) != 11:
+        return None
+    dueno = ((v.get("ownerText") or v.get("longBylineText") or {}).get("runs") or [{}])[0]
+    insignias = " ".join(_txt(b.get("metadataBadgeRenderer", {}).get("label")) or b.get("metadataBadgeRenderer", {}).get("label", "")
+                         for b in v.get("badges") or [])
+    vivo = "LIVE" in insignias.upper() or "VIVO" in insignias.upper() or (not v.get("lengthText") and bool(v.get("viewCountText", {}).get("runs")))
+    vistas = _vistas(_txt(v.get("viewCountText")))
+    detalle = " · ".join(x for x in ((_corto(vistas) + " vistas") if vistas else "", _txt(v.get("publishedTimeText"))) if x)
+    fotos = (v.get("thumbnail") or {}).get("thumbnails") or []
+    return {
+        "id": vid,
+        "titulo": _txt(v.get("title")) or "Sin titulo",
+        "canal": dueno.get("text", ""),
+        "canal_id": ((dueno.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", ""),
+        "duracion": _segundos(_txt(v.get("lengthText"))) if v.get("lengthText") else 0,
+        "miniatura": fotos[0]["url"] if fotos else f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
+        "en_vivo": vivo,
+        "vistas": vistas,
+        "detalle": detalle,
+    }
+
+
+def _del_canal(c):
+    """Un 'channelRenderer' (artista o canal que sale al buscar)."""
+    fotos = (c.get("thumbnail") or {}).get("thumbnails") or []
+    foto = fotos[-1]["url"] if fotos else ""
+    if foto.startswith("//"):
+        foto = "https:" + foto
+    # YouTube pone el @usuario en subscriberCountText y los suscriptores en videoCountText
+    subs = next((t for t in (_txt(c.get("videoCountText")), _txt(c.get("subscriberCountText"))) if "suscript" in t.lower()), "")
+    return {"id": c.get("channelId", ""), "nombre": _txt(c.get("title")), "foto": foto, "subs": subs}
+
+
+def _busqueda_youtube(q, sig=None):
+    datos = _yt("search", {"continuation": sig} if sig else {"query": q})
+    items, vistos = [], set()
+    for v in _todos(datos, "videoRenderer"):
+        f = _del_video(v)
+        if f and f["id"] not in vistos:
+            vistos.add(f["id"])
+            items.append(f)
+    canales = [] if sig else [c for c in (_del_canal(x) for x in _todos(datos, "channelRenderer")) if c["id"]][:3]
+    if not sig and not canales:   # sin tarjeta del artista: el canal que mas sale arriba (si es claro)
+        cuenta = {}
+        for f in items[:10]:
+            if f["canal_id"]:
+                cuenta.setdefault(f["canal_id"], []).append(f["canal"])
+        mejor = max(cuenta.items(), key=lambda kv: len(kv[1]), default=None)
+        if mejor and len(mejor[1]) >= 3:
+            canales = [{"id": mejor[0], "nombre": mejor[1][0], "foto": "", "subs": ""}]
+    return {"items": items, "sig": _sig(datos) if items else None, "canales": canales}
+
+
+def _del_lockup(l):
+    """Un 'lockupViewModel' (recomendados y videos de un canal) -> fila de la app."""
+    rid = l.get("contentId") or ""
+    if l.get("contentType") != "LOCKUP_CONTENT_TYPE_VIDEO" or len(rid) != 11:
+        return None
+    meta = (l.get("metadata") or {}).get("lockupMetadataViewModel") or {}
+    filas = (((meta.get("metadata") or {}).get("contentMetadataViewModel") or {}).get("metadataRows")) or []
+    partes = [[_txt(p.get("text")) for p in (f.get("metadataParts") or [])] for f in filas]
+    insignias = [b["text"] for b in _todos(l.get("contentImage"), "thumbnailBadgeViewModel") if isinstance(b, dict) and b.get("text")]
+    dur = next((t for t in insignias if re.fullmatch(r"\d+(:\d\d){1,2}", t)), "")
+    vivo = not dur and any(p in t.upper() for t in insignias for p in ("VIVO", "DIRECTO", "LIVE"))
+    canal_id = next(iter(_todos(meta.get("metadata"), "browseId")), "")
+    # en la pagina de un canal la 1a fila ya son las vistas (no el nombre del canal)
+    if len(partes) == 1:
+        canal, resto = "", partes[0]
+    else:
+        canal, resto = (partes[0][0] if partes and partes[0] else ""), (partes[1] if len(partes) > 1 else [])
+    vistas = next((_vistas(x) for x in resto if _vistas(x) and "hace" not in x.lower()), 0)
+    resto = [(_corto(vistas) + " vistas") if vistas and _vistas(x) == vistas and "hace" not in x.lower() else _fecha(x) for x in resto]
+    return {
+        "id": rid,
+        "titulo": _txt(meta.get("title")) or "Sin titulo",
+        "canal": canal,
+        "canal_id": canal_id,
+        "detalle": " · ".join(x for x in resto if x),
+        "duracion": _segundos(dur) if dur else 0,
+        "miniatura": f"https://i.ytimg.com/vi/{rid}/mqdefault.jpg",
+        "en_vivo": vivo,
+        "vistas": vistas,
+    }
+
+
+def _fecha(t):
+    """'hace 3 a' -> 'hace 3 años' (YouTube a veces lo manda abreviado)."""
+    m = re.fullmatch(r"\s*hace (\d+) (a|m|sem|d|h|min)\.?\s*", t or "")
+    if not m:
+        return (t or "").strip()
+    n, u = int(m.group(1)), m.group(2)
+    nombres = {"a": ("año", "años"), "m": ("mes", "meses"), "sem": ("semana", "semanas"), "d": ("día", "días"),
+               "h": ("hora", "horas"), "min": ("minuto", "minutos")}[u]
+    return f"hace {n} {nombres[n != 1]}"
+
+
+def _del_mix(p):
+    """Un 'playlistPanelVideoRenderer' (canciones del Mix de YouTube)."""
+    vid = p.get("videoId") or ""
+    if len(vid) != 11:
+        return None
+    dueno = ((p.get("longBylineText") or p.get("shortBylineText") or {}).get("runs") or [{}])[0]
+    return {
+        "id": vid,
+        "titulo": _txt(p.get("title")) or "Sin titulo",
+        "canal": dueno.get("text", ""),
+        "canal_id": ((dueno.get("navigationEndpoint") or {}).get("browseEndpoint") or {}).get("browseId", ""),
+        "detalle": "",
+        "duracion": _segundos(_txt(p.get("lengthText"))) if p.get("lengthText") else 0,
+        "miniatura": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
+        "en_vivo": not p.get("lengthText"),
+        "vistas": 0,
+        "mix": True,
+    }
+
+
+_relacionados = {}   # (id, sig) -> (hora, respuesta): se guardan 30 min
+_duenos = {}         # id de video -> id del canal
+
+
+def _mezclar(mix, rel, vistos):
+    """2 del Mix (los exitos del mismo artista y del genero) por cada 1 parecido (los MAS vistos primero)."""
+    rel = sorted(rel, key=lambda r: r["vistas"], reverse=True)
+    if len(rel) >= 8:   # lo que casi nadie escucha se va al final
+        tope = rel[len(rel) // 3]["vistas"] / 20
+        rel = [r for r in rel if r["vistas"] >= tope] + [r for r in rel if r["vistas"] < tope]
+    out = []
+    while mix or rel:
+        for fuente, n in ((mix, 2), (rel, 1)):
+            for _ in range(n):
+                while fuente:
+                    c = fuente.pop(0)
+                    if c["id"] not in vistos:
+                        vistos.add(c["id"])
+                        out.append(c)
+                        break
+    return out
+
+
+def _recomendados_youtube(vid, sig=None):
+    """Lo que sonara despues: el Mix de YouTube (como su reproduccion automatica) + los videos
+    parecidos de al lado, ordenados por vistas. 'sig' = la pagina siguiente (al bajar)."""
+    import base64
+    from concurrent.futures import ThreadPoolExecutor
+
+    estado = json.loads(base64.urlsafe_b64decode(sig.encode())) if sig else {}
+    with ThreadPoolExecutor(2) as pool:
+        if not sig:
+            f_rel = pool.submit(_yt, "next", {"videoId": vid})
+            f_mix = pool.submit(_yt, "next", {"videoId": vid, "playlistId": "RD" + vid})
+        else:
+            f_rel = pool.submit(_yt, "next", {"continuation": estado["r"]}) if estado.get("r") else None
+            f_mix = (pool.submit(_yt, "next", {"videoId": estado["m"], "playlistId": "RD" + vid, "index": estado["i"]})
+                     if estado.get("m") else None)
+        datos_rel = f_rel.result() if f_rel else {}
+        try:
+            datos_mix = f_mix.result() if f_mix else {}
+        except Exception:
+            datos_mix = {}
+    if not sig:
+        dueno = next(iter(_todos(_todos(datos_rel, "videoOwnerRenderer"), "browseId")), "")
+        if dueno:
+            _duenos[vid] = dueno
+        datos_rel = ((datos_rel.get("contents") or {}).get("twoColumnWatchNextResults") or {}).get("secondaryResults") or {}
+    rel = [r for r in (_del_lockup(l) for l in _todos(datos_rel, "lockupViewModel")) if r]
+    mix = [m for m in (_del_mix(p) for p in _todos(datos_mix, "playlistPanelVideoRenderer")) if m]
+    vistos = {vid}
+    items = _mezclar(mix, rel, vistos)
+    sig_rel = _sig(datos_rel)
+    nuevo = {"r": sig_rel, "m": mix[-1]["id"] if mix else None, "i": estado.get("i", 0) + len(mix)}
+    hay_mas = bool(items) and (nuevo["r"] or nuevo["m"])
+    return {"items": items, "sig": base64.urlsafe_b64encode(json.dumps(nuevo).encode()).decode() if hay_mas else None}
 
 
 @app.get("/api/relacionados/<vid>")
 def relacionados(vid):
     if not re.fullmatch(r"[\w-]{11}", vid):
         abort(404)
-    guardado = _relacionados.get(vid)
+    sig = request.args.get("sig") or None
+    clave = (vid, sig)
+    guardado = _relacionados.get(clave)
     if guardado and time.time() - guardado[0] < 1800:
         return jsonify(guardado[1])
     try:
-        lista = _recomendados_youtube(vid)
+        resp = _recomendados_youtube(vid, sig)
     except Exception as ex:
         return jsonify({"error": str(ex)[:200]}), 502
-    if len(_relacionados) > 200:
+    if len(_relacionados) > 300:
         _relacionados.clear()
-    _relacionados[vid] = (time.time(), lista)
-    return jsonify(lista)
+    _relacionados[clave] = (time.time(), resp)
+    return jsonify(resp)
+
+
+# ---------- Perfil de un canal o artista (como entrar a su canal en YouTube) ----------
+_canales = {}   # (id, orden, sig) -> (hora, respuesta)
+
+
+@app.get("/api/canal-de/<vid>")
+def canal_de(vid):
+    """El canal que subio un video (para lo guardado antes, que no tenia el id del canal)."""
+    if not re.fullmatch(r"[\w-]{11}", vid):
+        abort(404)
+    if vid not in _duenos:
+        try:
+            datos = _yt("next", {"videoId": vid})
+            dueno = next(iter(_todos(_todos(datos, "videoOwnerRenderer"), "browseId")), "")
+        except Exception as ex:
+            return jsonify({"error": str(ex)[:200]}), 502
+        if not dueno:
+            return jsonify({"error": "sin canal"}), 404
+        _duenos[vid] = dueno
+    return jsonify({"id": _duenos[vid]})
+
+
+def _cabecera_canal(datos):
+    md = (datos.get("metadata") or {}).get("channelMetadataRenderer") or {}
+    fotos = (md.get("avatar") or {}).get("thumbnails") or []
+    textos = [_txt(p.get("text")) for f in _todos(datos.get("header"), "metadataRows") for fila in f
+              for p in (fila.get("metadataParts") or [])]
+    subs = next((t for t in textos if "suscript" in t.lower()), "")
+    nvideos = next((t for t in textos if re.search(r"v[ií]deos?\b", t.lower())), "")
+    return {"nombre": md.get("title", ""), "foto": fotos[0]["url"] if fotos else "",
+            "subs": " · ".join(x for x in (subs, nvideos) if x), "descripcion": (md.get("description") or "")[:300]}
+
+
+def _perfil(cid, orden, sig):
+    if sig:
+        datos = _yt("browse", {"continuation": sig})
+        return {"items": [r for r in (_del_lockup(l) for l in _todos(datos, "lockupViewModel")) if r], "sig": _sig(datos)}
+    inicio = _yt("browse", {"browseId": cid})
+    cab = _cabecera_canal(inicio)
+    pestanas = [t for t in _todos(inicio, "tabRenderer")
+                if "dmlkZW9z" in (((t.get("endpoint") or {}).get("browseEndpoint") or {}).get("params") or "")]   # "videos"
+    params = ((pestanas[0].get("endpoint") or {}).get("browseEndpoint") or {}).get("params") if pestanas else "EgZ2aWRlb3PyBgQKAjoA"
+    datos = _yt("browse", {"browseId": cid, "params": params})
+    if orden == "populares":
+        fichas = [c["tapCommand"]["innertubeCommand"]["continuationCommand"]["token"] for c in _todos(datos, "chipViewModel")
+                  if "popular" in (c.get("text") or "").lower()
+                  and ((c.get("tapCommand") or {}).get("innertubeCommand") or {}).get("continuationCommand")]
+        if fichas:
+            datos = _yt("browse", {"continuation": fichas[0]})
+    items = [r for r in (_del_lockup(l) for l in _todos(datos, "lockupViewModel")) if r]
+    for r in items:
+        r["canal"], r["canal_id"] = r["canal"] or cab["nombre"], r["canal_id"] or cid
+    return dict(cab, id=cid, orden=orden, items=items, sig=_sig(datos))
+
+
+@app.get("/api/canal/<cid>")
+def canal(cid):
+    if not re.fullmatch(r"UC[\w-]{20,24}", cid):
+        abort(404)
+    orden = "populares" if request.args.get("orden") == "populares" else "recientes"
+    sig = request.args.get("sig") or None
+    clave = (cid, orden, sig)
+    guardado = _canales.get(clave)
+    if guardado and time.time() - guardado[0] < 1800:
+        return jsonify(guardado[1])
+    try:
+        resp = _perfil(cid, orden, sig)
+    except Exception as ex:
+        return jsonify({"error": str(ex)[:200]}), 502
+    if sig:
+        nombre = next((v[1].get("nombre") for k, v in _canales.items() if k[0] == cid and v[1].get("nombre")), "")
+        for r in resp["items"]:
+            r["canal"], r["canal_id"] = r["canal"] or nombre, r["canal_id"] or cid
+    if len(_canales) > 200:
+        _canales.clear()
+    _canales[clave] = (time.time(), resp)
+    return jsonify(resp)
 
 
 TIPOS = {
@@ -982,11 +1256,19 @@ def _segundos(txt):
 
 
 def _ytmusic_canciones(q):
+    return _ytmusic_pagina(q)[0]
+
+
+def _ytmusic_pagina(q, sig=None):
+    """Canciones de YouTube Music y la ficha para pedir mas (sig)."""
     cuerpo = {
         "context": {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20251201.01.00", "hl": "es"}},
-        "query": q,
-        "params": "EgWKAQIIAWoKEAkQBRAKEAMQBA==",  # filtro: solo canciones
     }
+    if sig:
+        cuerpo["continuation"] = sig
+    else:
+        cuerpo["query"] = q
+        cuerpo["params"] = "EgWKAQIIAWoKEAkQBRAKEAMQBA=="  # filtro: solo canciones
     req = urllib.request.Request(
         "https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
         data=json.dumps(cuerpo).encode(),
@@ -1018,6 +1300,7 @@ def _ytmusic_canciones(q):
                         foto = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
                     out.append({"id": vid, "titulo": "".join(textos(0)),
                                 "artistas": "".join(info).split(" • ")[0], "duracion": _segundos(dur),
+                                "artista_id": next((i for i in _todos(cols[1:2], "browseId") if i.startswith("UC")), ""),
                                 "miniatura": foto})
                 return
             for v in n.values():
@@ -1027,7 +1310,8 @@ def _ytmusic_canciones(q):
                 recorrer(v)
 
     recorrer(datos)
-    return out
+    fichas = [c.get("continuation") for c in _todos(datos, "nextContinuationData")]
+    return out, (fichas[0] if fichas and out else None)
 
 
 def _sponsorblock_saltos(vid):

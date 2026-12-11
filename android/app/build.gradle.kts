@@ -72,6 +72,21 @@ tasks.configureEach {
     if (name.contains("PythonSources") || name.contains("PythonRequirements")) dependsOn(copiarCompartido)
 }
 
+// Respaldo: cada APK armada se copia a una carpeta por version (nunca se borran solas).
+// Solo si se activa en ~/.gradle/gradle.properties con MUSICAFV_RESPALDO_APK=<carpeta> (no va en GitHub).
+val carpetaRespaldo = providers.gradleProperty("MUSICAFV_RESPALDO_APK").orNull
+if (carpetaRespaldo != null) {
+    for ((sabor, nombre) in listOf("normal" to "MusicaFV-Android", "bits32" to "MusicaFV-Android-32bits")) {
+        val Sabor = sabor.replaceFirstChar { it.uppercase() }
+        val respaldar = tasks.register<Copy>("respaldar${Sabor}Apk") {
+            from(layout.buildDirectory.file("outputs/apk/$sabor/release/app-$sabor-release.apk"))
+            into(File(carpetaRespaldo, "v$nombreVersion"))
+            rename { "$nombre-$nombreVersion.apk" }
+        }
+        tasks.matching { it.name == "assemble${Sabor}Release" }.configureEach { finalizedBy(respaldar) }
+    }
+}
+
 chaquopy {
     defaultConfig {
         pip {

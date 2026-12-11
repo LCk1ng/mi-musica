@@ -15,7 +15,14 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ---
 
-## Novedades (versión 1.9)
+## Novedades (versión 1.10)
+
+- 🎶 **Listas, como en YouTube Music**: crea listas para guardar tus canciones por género (cumbia, salsa, baladas…). Toca **⋮** en una canción → *Guardar en una lista*. Cada lista tiene *Reproducir* y *Aleatorio*.
+- 👤 **Perfil del artista o canal**: toca el nombre del artista (o **⋮** → *Ir al canal*) y ve todo lo que subió, con los **más vistos** primero o los más recientes.
+- ♾️ **Carga más al bajar**: la búsqueda, los recomendados y los canales siguen cargando mientras bajas, como en YouTube.
+- 🔥 **Recomendaciones más populares**: ahora salen primero los éxitos del mismo artista y del género (el *Mix* de YouTube), y los videos más vistos antes que los desconocidos. Cada video muestra sus vistas.
+
+## Versión 1.9
 
 - 🔎 **Sugerencias al escribir**, como en YouTube: escribes *boda* y te propone *boda aventura*, *boda cosculluela*… Tocas una y busca. En el celular, la flechita ↖ la pone en el buscador para seguir escribiendo.
 - 📱 **Controles en la pantalla bloqueada**: con el celular apagado ves la canción con su foto y puedes pausar, adelantar y pasar a la siguiente o volver a la anterior, como en otros reproductores. También funciona desde la notificación y con audífonos Bluetooth.
@@ -68,7 +75,9 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 - **Temporizador para dormir**: baja el volumen poco a poco y se apaga.
 - **Búsqueda por voz**: tocas el micrófono y dices el nombre de la canción.
 - **Descargas**: canciones (con carátula) y videos. Lo descargado suena sin internet.
-- Favoritos, cola de reproducción, aleatorio y repetir.
+- **Listas** para guardar tus canciones por género, favoritos, cola de reproducción, aleatorio y repetir.
+- **Perfil de cada artista o canal** con sus videos más vistos.
+- La búsqueda y los recomendados **cargan más al bajar**.
 - **Se actualiza sola** cuando sale una versión nueva.
 
 **Solo en el celular:**

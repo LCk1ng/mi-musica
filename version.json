@@ -1,5 +1,5 @@
 {
-  "version": "1.9.2",
-  "android": "v1.9.2-beta",
-  "notas": "Al escribir en el buscador salen sugerencias como en YouTube (ej. \"boda\" -> \"boda aventura\", \"boda cosculluela\"). Toca una y busca."
+  "version": "1.10.0",
+  "android": "v1.10.0-beta",
+  "notas": "Listas por genero (como YouTube Music), entra al canal de un artista para ver sus videos mas vistos, la busqueda y los recomendados cargan mas al bajar, y los recomendados ahora traen los exitos del mismo artista."
 }
