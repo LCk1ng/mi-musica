@@ -1,4 +1,15 @@
 {
+  "1.13.2": {
+    "fecha": "2026-12-12",
+    "nuevo": [],
+    "cambiado": [],
+    "arreglado": [
+      "Video: en algunos videos la imagen termina antes que la canción. Antes se quedaba trabado con el reloj, la pantalla negra y la calidad bajaba sola hasta 144p. Ahora la imagen se queda quieta al final y la música sigue hasta terminar.",
+      "Celular: la flecha ⌄ de arriba vuelve a cerrar el reproductor, y el botón Atrás lo cierra sin sacarte de la app.",
+      "Celular: al abrir la app con tu última canción ya no sale el reloj de «cargando»; sale ▶ para que la pongas cuando quieras."
+    ],
+    "quitado": []
+  },
   "1.13.1": {
     "fecha": "2026-12-12",
     "nuevo": [

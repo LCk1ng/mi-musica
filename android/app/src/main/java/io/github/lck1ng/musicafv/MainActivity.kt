@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var raiz: FrameLayout
     private var pantallaCompleta: View? = null
+    /** true hasta que la app termina de cargar la primera vez (ahi se olvida la pantalla de "Cargando"). */
+    private var olvidarCargando = true
     private var videoLleno = false   // la pantalla pidio pantalla completa para el video
     private var alSalirDePantallaCompleta: WebChromeClient.CustomViewCallback? = null
     private var alElegirFoto: ValueCallback<Array<Uri>>? = null   // la foto de perfil que eligio de la galeria
@@ -67,9 +69,14 @@ class MainActivity : Activity() {
                     return true
                 }
 
-                // Ya cargo la app: se olvida la pantalla de "Cargando" para que Atras nunca vuelva a ella (pantalla negra)
+                // Ya cargo la app: se olvida la pantalla de "Cargando" para que Atras nunca vuelva a ella (pantalla negra).
+                // Solo UNA vez: el WebView tambien avisa "termino" despues de abrir el reproductor, la letra, etc.
+                // (pushState) y borrar ahi dejaba sin efecto la flecha ⌄ y Atras (sacaba de la app).
                 override fun onPageFinished(view: WebView, url: String?) {
-                    if (url?.startsWith("http://127.0.0.1") == true) view.clearHistory()
+                    if (olvidarCargando && url?.startsWith("http://127.0.0.1") == true) {
+                        olvidarCargando = false
+                        view.clearHistory()
+                    }
                 }
             }
             webChromeClient = object : WebChromeClient() {
@@ -179,7 +186,7 @@ class MainActivity : Activity() {
                     Thread.sleep(250)
                 }
             }
-            runOnUiThread { web.loadUrl("http://127.0.0.1:${MotorService.PUERTO}/?app=android") }
+            runOnUiThread { olvidarCargando = true; web.loadUrl("http://127.0.0.1:${MotorService.PUERTO}/?app=android") }
         }.start()
     }
 

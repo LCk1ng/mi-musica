@@ -2356,9 +2356,14 @@ function alCambiarVista() {
   seguirAudio();
 }
 document.addEventListener('visibilitychange', alCambiarVista);
+/* A veces YouTube da la imagen más corta que el sonido (ej. imagen 6:40, sonido 6:55). Pasado el final de la
+   imagen, el video se queda en su último cuadro y el sonido sigue: antes se creía "cargando" y se trababa. */
+const imagenAcabo = () => !!videoEl.dataset.aparte && videoEl.duration > 0 && isFinite(videoEl.duration)
+  && audioEl.currentTime >= videoEl.duration - 0.3;
 function seguirAudio(e) {
   if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo) return;
   if (!imagenVisible()) { if (!videoEl.paused) videoEl.pause(); return; }   // escondida: no gasta datos ni frena el sonido
+  if (imagenAcabo()) { soltarSonido(); if (!videoEl.paused) videoEl.pause(); videoEl.playbackRate = 1; return; }
   if (esperaImagen) return;
   if (audioEl.paused) { if (!videoEl.paused) videoEl.pause(); }
   else if (videoEl.paused) videoEl.play().catch(() => {});
@@ -2403,7 +2408,7 @@ function anotarTraba(peso) {
 let cuadrosAntes = null;
 setInterval(() => {
   const ok = videoEl.dataset.aparte && imagenLista && estado.conVideo && !videoEl.paused && !videoEl.seeking
-    && imagenVisible() && videoEl.getVideoPlaybackQuality;
+    && imagenVisible() && !imagenAcabo() && videoEl.getVideoPlaybackQuality;
   if (!ok) { cuadrosAntes = null; return; }
   const ahora = { n: videoEl.getVideoPlaybackQuality().totalVideoFrames, t: performance.now(), id: videoEl.dataset.id };
   if (cuadrosAntes && cuadrosAntes.id === ahora.id && ahora.n >= cuadrosAntes.n) {
@@ -2418,7 +2423,7 @@ function soltarSonido() {
   if (quiereSonar) audioEl.play().catch(() => {});
 }
 videoEl.addEventListener('waiting', () => {
-  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo || activo !== audioEl || audioEl.paused || esperaImagen || !imagenVisible()) return;
+  if (!videoEl.dataset.aparte || !imagenLista || !estado.conVideo || activo !== audioEl || audioEl.paused || esperaImagen || !imagenVisible() || imagenAcabo()) return;
   audioEl.pause();
   $('#bPlay').textContent = '⏳';
   esperaImagen = setTimeout(() => { soltarSonido(); anotarTraba(3); }, 8000);   // si tarda demasiado, el sonido sigue igual
@@ -2615,7 +2620,8 @@ for (const el of [audioEl, videoEl]) {
     }
   });
 }
-audioEl.addEventListener('loadstart', () => { if (activo === audioEl && audioEl.src) $('#bPlay').textContent = '⏳'; });
+// El reloj solo si tiene que sonar; al abrir la app con la última canción (en pausa) va ▶
+audioEl.addEventListener('loadstart', () => { if (activo === audioEl && audioEl.src) $('#bPlay').textContent = quiereSonar ? '⏳' : '▶'; });
 audioEl.addEventListener('error', () => {
   if (activo !== audioEl || !actual() || !audioEl.src) return;
   if (audioEl.dataset.musica === '1' && !audioEl.dataset.reintento) {   // falló la versión música: usar la del video
@@ -4694,7 +4700,20 @@ function montarMovil() {
     repro.classList.add('abierto');
     history.pushState({ m: 'repro' }, '');
   }
-  function cerrarArriba() { if (history.state && history.state.m) history.back(); else { if (letraAbierta) alternarLetra(); repro.classList.remove('abierto'); } }
+  function cerrarAqui() { if (letraAbierta) alternarLetra(); $('#panelEq').classList.remove('abierto'); repro.classList.remove('abierto'); }
+  function cerrarArriba() {
+    if (!(history.state && history.state.m)) { cerrarAqui(); return; }
+    // Si el historial no responde (en Android a veces se perdía), se cierra igual
+    let volvio = false;
+    const m = history.state.m;
+    addEventListener('popstate', () => { volvio = true; }, { once: true });
+    history.back();
+    setTimeout(() => {
+      if (volvio) return;
+      if (m === 'letra' && letraAbierta) { alternarLetra(); history.replaceState({ m: 'repro' }, ''); }   // solo la letra
+      else { history.replaceState(null, ''); cerrarAqui(); }
+    }, 400);
+  }
   const ENCIMA = ['repro', 'letra', 'eq', 'llena', 'coms'];   // pasos de la pantalla Reproduciendo
   function cerrarLocal() {   // deja abierto solo lo que corresponde al paso del historial
     const m = history.state && history.state.m;
