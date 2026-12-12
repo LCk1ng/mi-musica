@@ -20,6 +20,7 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 - 📥 **Importar tus playlists** de **Spotify, YouTube Music, YouTube, SoundCloud, Deezer y Apple Music**: en *Listas* toca **📥 Importar playlist** y pega el enlace (la playlist debe ser pública o compartida por enlace; la app **nunca** entra a tu cuenta ni pide contraseñas). También puedes pegar una lista «Artista - Canción».
 - 🎯 **La misma canción, no otra con el mismo nombre**: cada canción se compara por **nombre, artista y duración**. Las seguras entran solas; si hay duda (otra versión, otra duración) tú eliges cuál es y puedes escucharla antes ▶; las que no aparecen se avisan.
 - 🎄 **El ícono de la app en el celular también se decora en cada fiesta**, igual que el logo de adentro.
+- 🔄 **1.12.1:** desliza hacia abajo para **refrescar** (la música sigue sonando). Además ya no sale una pantalla negra al retroceder, y el video en pantalla completa usa toda la pantalla (sin franja del lado de la cámara).
 
 ## Versión 1.11
 

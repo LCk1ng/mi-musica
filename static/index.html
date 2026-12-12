@@ -251,7 +251,18 @@
   #mChips button { height:34px; padding:0 16px; border-radius:999px; background:var(--panel); color:var(--suave); font-size:13px; }
   #mChips button.activo { background:var(--texto); color:#000; font-weight:600; }
   html.movil .cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; }
-  html.movil .izq { flex:1; min-height:0; border:0; }
+  html.movil .izq { flex:1; min-height:0; border:0; position:relative; }
+  html.movil #lista { overscroll-behavior-y:contain; }
+  /* Deslizar hacia abajo para refrescar (como en YouTube o Instagram) */
+  #tirar { position:absolute; left:50%; top:0; z-index:4; width:40px; height:40px; margin-left:-20px; border-radius:50%;
+    background:#2b2b36; box-shadow:0 4px 14px #0008; display:grid; place-items:center; pointer-events:none;
+    transform:translateY(-48px); opacity:0; }
+  #tirar svg { width:22px; height:22px; color:#c4b5fd; }
+  #tirar.listo svg { color:#fff; }
+  #tirar.volver { transition:transform .25s ease, opacity .25s ease; }
+  #tirar.girando svg { animation:girarTirar .8s linear infinite; }
+  @keyframes girarTirar { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #tirar.girando svg { animation-duration:2.4s; } }
   html.movil #lista { padding:0 8px 10px; }
   html.movil .fila { gap:12px; padding:8px; border-radius:10px; }
   html.movil .fila:hover { background:none; }
@@ -2653,7 +2664,7 @@ $('#formBuscar').onsubmit = async (e) => {
   $('#q').blur();
   estado.tab = 'resultados';
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('activo', b.dataset.tab === 'resultados'));
-  $('#lista').innerHTML = '<div class="vacio">Buscando…</div>';
+  if (!refrescando) $('#lista').innerHTML = '<div class="vacio">Buscando…</div>';   // al refrescar se dejan los de antes
   const busq = { q, tipo: estado.tipoBusqueda, sig: null, canales: [] };
   estado.busqueda = busq;
   try {
@@ -2668,7 +2679,8 @@ $('#formBuscar').onsubmit = async (e) => {
     if (estado.tab === 'resultados') pintar();
     prepararCanciones(items.slice(0, 3));
   } catch (err) {
-    if (estado.busqueda === busq && estado.tab === 'resultados') $('#lista').innerHTML = '<div class="vacio error">No se pudo buscar. Revisa tu internet.</div>';
+    if (refrescando) toast('No se pudo refrescar. Revisa tu internet.');
+    else if (estado.busqueda === busq && estado.tab === 'resultados') $('#lista').innerHTML = '<div class="vacio error">No se pudo buscar. Revisa tu internet.</div>';
   }
 };
 
@@ -2690,6 +2702,78 @@ window.addEventListener('pywebviewready', async () => {
 });
 
 
+
+/* ---------- Deslizar hacia abajo para refrescar (solo en el celular) ----------
+   Estando arriba de todo en la lista, se tira hacia abajo: aparece un círculo y al soltar se recarga lo que se está viendo.
+   No recarga la app entera: la música sigue sonando. */
+const TIRAR_LISTO = 70;   // cuánto hay que tirar (px) para que refresque
+let refrescando = false;
+async function refrescarVista() {
+  const t = estado.tab;
+  if (t === 'resultados' && estado.busqueda) {
+    $('#q').value = estado.busqueda.q;
+    await $('#formBuscar').onsubmit({ preventDefault() {} });
+  } else if (t === 'perfil' && estado.perfil && estado.perfil.id) {
+    try { await cargarPerfil(estado.perfil); } catch { toast('No se pudo refrescar el canal'); }
+  } else if (t === 'descargas') {
+    await refrescarDescargas(); vistaPintada = ''; pintar();
+  } else {
+    vistaPintada = ''; pintar();
+  }
+  if (window.alVolverApp) window.alVolverApp();   // de paso revisa si hay versión nueva (Android)
+}
+function ponerTirarParaRefrescar() {
+  const lista = $('#lista'), caja = lista.parentElement;
+  const ind = document.createElement('div');
+  ind.id = 'tirar'; ind.setAttribute('aria-hidden', 'true');
+  ind.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+  caja.append(ind);
+  let y0 = null, x0 = 0, tirando = false, dist = 0;
+  const mover = (d, giro) => {
+    ind.style.transform = `translateY(${d - 48}px)`;
+    ind.style.opacity = Math.min(1, d / 40);
+    if (giro !== undefined) ind.querySelector('svg').style.transform = `rotate(${giro}deg)`;
+  };
+  const volver = () => {
+    ind.classList.add('volver'); ind.classList.remove('girando', 'listo');
+    mover(0, 0);
+    setTimeout(() => ind.classList.remove('volver'), 260);
+  };
+  lista.addEventListener('touchstart', (e) => {
+    if (!MOVIL() || refrescando || e.touches.length !== 1 || lista.scrollTop > 0) { y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; tirando = false; dist = 0;
+  }, { passive: true });
+  lista.addEventListener('touchmove', (e) => {
+    if (y0 === null) return;
+    const dy = e.touches[0].clientY - y0, dx = Math.abs(e.touches[0].clientX - x0);
+    if (!tirando) {
+      if (dy < 8 || dx > dy || lista.scrollTop > 0) { if (dy < -4 || dx > 12) y0 = null; return; }
+      tirando = true; ind.classList.remove('volver');
+    }
+    e.preventDefault();   // mientras se tira, la lista no se mueve
+    dist = Math.min(110, Math.max(0, dy) * 0.5);   // se siente con resistencia, como en otras apps
+    ind.classList.toggle('listo', dist >= TIRAR_LISTO);
+    mover(dist, dist * 4);
+  }, { passive: false });
+  const soltar = async () => {
+    if (y0 === null) return;
+    y0 = null;
+    if (!tirando) return;
+    tirando = false;
+    if (dist < TIRAR_LISTO) { volver(); return; }
+    refrescando = true;
+    ind.classList.add('volver', 'girando'); ind.querySelector('svg').style.transform = '';
+    mover(56);
+    const inicio = Date.now();
+    try { await refrescarVista(); } catch {}
+    await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - inicio))));   // que se vea que giró
+    refrescando = false;
+    volver();
+  };
+  lista.addEventListener('touchend', soltar);
+  lista.addEventListener('touchcancel', () => { if (tirando) { y0 = null; tirando = false; volver(); } else y0 = null; });
+}
+ponerTirarParaRefrescar();
 
 /* ---------- Importar playlists: Spotify, YouTube Music, SoundCloud, Deezer, Apple Music o una lista pegada ----------
    Cada canción se compara por nombre + artista + duración: solo entra sola si es LA MISMA grabación;

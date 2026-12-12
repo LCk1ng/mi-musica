@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var raiz: FrameLayout
     private var pantallaCompleta: View? = null
+    private var videoLleno = false   // la pantalla pidio pantalla completa para el video
     private var alSalirDePantallaCompleta: WebChromeClient.CustomViewCallback? = null
     private val actualizador by lazy {
         Actualizador(this) { js -> runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(js, null) } }
@@ -63,6 +64,11 @@ class MainActivity : Activity() {
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, req.url)) }
                     return true
                 }
+
+                // Ya cargo la app: se olvida la pantalla de "Cargando" para que Atras nunca vuelva a ella (pantalla negra)
+                override fun onPageFinished(view: WebView, url: String?) {
+                    if (url?.startsWith("http://127.0.0.1") == true) view.clearHistory()
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onShowCustomView(view: View, callback: CustomViewCallback) {
@@ -70,6 +76,7 @@ class MainActivity : Activity() {
                     alSalirDePantallaCompleta = callback
                     raiz.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                     web.visibility = View.GONE
+                    ViewCompat.requestApplyInsets(raiz)
                 }
                 override fun onHideCustomView() = salirDePantallaCompleta()
             }
@@ -78,7 +85,8 @@ class MainActivity : Activity() {
         // Que nada quede debajo de la barra de estado, la camara o los botones (Android 15/16 dibujan de borde a borde)
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, insets ->
             val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(b.left, b.top, b.right, b.bottom)
+            // En pantalla completa el video usa toda la pantalla, tambien el lado de la camara (sin franja negra)
+            if (videoLleno || pantallaCompleta != null) v.setPadding(0, 0, 0, 0) else v.setPadding(b.left, b.top, b.right, b.bottom)
             insets
         }
         setContentView(raiz)
@@ -159,12 +167,21 @@ class MainActivity : Activity() {
         web.visibility = View.VISIBLE
         alSalirDePantallaCompleta?.onCustomViewHidden()
         alSalirDePantallaCompleta = null
+        ViewCompat.requestApplyInsets(raiz)
+    }
+
+    /** Solo se retrocede dentro de la app (pasos de la pantalla), nunca a la pantalla de "Cargando". */
+    private fun puedeVolver(): Boolean {
+        if (!web.canGoBack()) return false
+        val lista = web.copyBackForwardList()
+        val anterior = lista.getItemAtIndex(lista.currentIndex - 1)?.url ?: return false
+        return anterior.startsWith("http://127.0.0.1")
     }
 
     private fun atras() {
         when {
             pantallaCompleta != null -> salirDePantallaCompleta()
-            web.canGoBack() -> web.goBack()
+            puedeVolver() -> web.goBack()
             else -> moveTaskToBack(true)   // la musica sigue sonando
         }
     }
@@ -248,6 +265,8 @@ class MainActivity : Activity() {
                     requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                     barras.show(WindowInsetsCompat.Type.systemBars())
                 }
+                videoLleno = activar
+                ViewCompat.requestApplyInsets(raiz)
             }
         }
 

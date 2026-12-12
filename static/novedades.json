@@ -1,4 +1,16 @@
 {
+  "1.12.1": {
+    "fecha": "2026-12-11",
+    "nuevo": [
+      "Desliza hacia abajo estando arriba de la lista para refrescar (como en YouTube o Instagram). La música sigue sonando."
+    ],
+    "cambiado": [],
+    "arreglado": [
+      "Al retroceder con el botón Atrás ya no aparece una pantalla negra: si no hay nada que cerrar, la app se va a segundo plano y la música sigue.",
+      "El video en pantalla completa ahora usa toda la pantalla, sin la franja negra del lado de la cámara."
+    ],
+    "quitado": []
+  },
   "1.12.0": {
     "fecha": "2026-12-11",
     "nuevo": [
