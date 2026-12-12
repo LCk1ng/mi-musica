@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
-  "android": "v1.10.0-beta",
-  "notas": "Listas por genero (como YouTube Music), entra al canal de un artista para ver sus videos mas vistos, la busqueda y los recomendados cargan mas al bajar, y los recomendados ahora traen los exitos del mismo artista."
+  "version": "1.11.0",
+  "android": "v1.11.0-beta",
+  "notas": "Calidad automatica segun WiFi o datos, menu de calidad que se desliza, pestana Canales con verificados y suscriptores, vistas, me gusta y comentarios del video, X para quitar la cancion, Aleatorio y Repetir arreglados, la notificacion ya no se queda pegada y el logo se decora en cada fiesta."
 }

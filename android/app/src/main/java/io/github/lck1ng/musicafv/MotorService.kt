@@ -62,6 +62,7 @@ class MotorService : Service() {
     private var posicionMs = 0L
     private var urlPortada = ""
     private var portada: Bitmap? = null
+    private var enPrimerPlano = true
 
     override fun onCreate() {
         super.onCreate()
@@ -145,15 +146,27 @@ class MotorService : Service() {
                 portada = null
                 if (nuevaPortada.startsWith("https://")) bajarPortada(nuevaPortada)
             }
-            publicar(true)
+            if (!hayCancion) quitarCancion() else publicar(true)
         }
     }
 
-    /** La pantalla se cerro (la musica se corta con ella). */
+    /** Se quito la cancion (la X del mini reproductor): sin musica no queda notificacion pegada. */
+    private fun quitarCancion() {
+        sonando = false
+        cargando = false
+        urlPortada = ""
+        portada = null
+        if (sesion.isActive) sesion.isActive = false
+        enPrimerPlano = false
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(1)
+    }
+
+    /** La pantalla se cerro (la musica se corta con ella): se cierra todo, sin dejar la notificacion pegada. */
     fun sinPantalla() = principal.post {
         sonando = false
         cargando = false
-        publicar(true)
+        if (hayCancion) cerrarTodo()
     }
 
     private fun bajarPortada(url: String) {
@@ -204,7 +217,35 @@ class MotorService : Service() {
                 .build(),
         )
         if (!sesion.isActive) sesion.isActive = true
-        if (conMetadatos) getSystemService(NotificationManager::class.java).notify(1, notificacion())
+        ponerNotificacion(conMetadatos)
+    }
+
+    /**
+     * Sonando: notificacion fija (Android no corta la musica).
+     * En pausa: se puede deslizar para quitarla, y al quitarla se cierra todo (como la X).
+     */
+    private fun ponerNotificacion(siempre: Boolean) {
+        val activa = sonando || cargando
+        if (activa && !enPrimerPlano) {
+            enPrimerPlano = true
+            val tipo = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+            runCatching { ServiceCompat.startForeground(this, 1, notificacion(), tipo) }
+                .onFailure { getSystemService(NotificationManager::class.java).notify(1, notificacion()) }
+            return
+        }
+        if (!activa && enPrimerPlano) {
+            enPrimerPlano = false
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+            getSystemService(NotificationManager::class.java).notify(1, notificacion())
+            return
+        }
+        if (siempre) getSystemService(NotificationManager::class.java).notify(1, notificacion())
+    }
+
+    /** El usuario cerro la app desde "Recientes" (la deslizo): se apaga la musica y la notificacion. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        cerrarTodo()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -238,7 +279,8 @@ class MotorService : Service() {
         val n = NotificationCompat.Builder(this, CANAL)
             .setSmallIcon(R.drawable.ic_nota)
             .setContentIntent(abrirApp())
-            .setOngoing(true)
+            .setOngoing(!hayCancion || sonando || cargando)
+            .setDeleteIntent(salir)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

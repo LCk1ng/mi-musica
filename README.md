@@ -15,7 +15,18 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ---
 
-## Novedades (versión 1.10)
+## Novedades (versión 1.11)
+
+- 📶 **Calidad automática**: con datos el video empieza en baja calidad (carga rápido y gasta poco); con WiFi elige según tu velocidad. Si se traba, baja sola. El menú ⚙ de calidad ahora se desliza y no se sale del recuadro.
+- 👤 **Pestaña Canales** al buscar: todos los canales con ese nombre, con ♪ para artistas oficiales, ✓ para verificados y sus suscriptores.
+- 💬 **Vistas, me gusta y comentarios** debajo del video.
+- ✕ **Quitar la canción** desde el reproductor pequeño.
+- 🔁 **Repetir** con 3 modos (esta canción · toda la cola · apagado) y **Aleatorio** que mezcla la cola de verdad.
+- 🔔 Arreglado: al cerrar la app la música se detiene y la notificación ya no se queda pegada.
+- 🎄 **El logo se decora en cada fiesta** (Navidad, Año Nuevo, San Valentín, Fiestas Patrias, Halloween…).
+- ✨ Cada actualización muestra un recuadro con sus **novedades**.
+
+## Versión 1.10
 
 - 🎶 **Listas, como en YouTube Music**: crea listas para guardar tus canciones por género (cumbia, salsa, baladas…). Toca **⋮** en una canción → *Guardar en una lista*. Cada lista tiene *Reproducir* y *Aleatorio*.
 - 👤 **Perfil del artista o canal**: toca el nombre del artista (o **⋮** → *Ir al canal*) y ve todo lo que subió, con los **más vistos** primero o los más recientes.
@@ -90,6 +101,7 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 
 Esto está planeado para las próximas versiones:
 
+- 📥 **Importar tus playlists** de Spotify, YouTube Music, SoundCloud y otras.
 - 💬 **Botón "Opinar"**: mandar una idea o avisar de una falla desde la misma app.
 - 🎵 **Buscar tarareando**: encontrar una canción aunque no sepas el nombre.
 - 🔴 **Transmisiones en vivo en el celular**: hoy solo funcionan en la PC.
@@ -166,6 +178,7 @@ El motor que lee YouTube (yt-dlp) también se actualiza solo, porque YouTube cam
 | Permiso | Para qué | ¿Te lo pregunta? |
 |---|---|---|
 | `INTERNET` | Buscar y reproducir | No (es automático) |
+| `ACCESS_NETWORK_STATE` | Saber si estás en WiFi o datos para elegir sola la calidad del video | No |
 | `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Seguir sonando con la pantalla apagada o en otra app | No |
 | `WAKE_LOCK` | Que la música no se corte cuando el celular se duerme | No |
 | `POST_NOTIFICATIONS` | La notificación con los controles de música (pausa, siguiente, anterior, *Cerrar*) | Sí (Android 13 o más nuevo) |

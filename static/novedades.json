@@ -1,0 +1,25 @@
+{
+  "1.11.0": {
+    "fecha": "2026-12-11",
+    "nuevo": [
+      "Calidad automática del video: con datos empieza en baja calidad (carga rápido y gasta poco) y con WiFi elige según tu velocidad. Si se traba, baja sola.",
+      "Pestaña «Canales» al buscar: todos los canales con ese nombre, con ♪ para artistas oficiales, ✓ para verificados y sus suscriptores.",
+      "Debajo del video: vistas, «me gusta», fecha, el canal y los comentarios de la gente.",
+      "Botón ✕ en el reproductor pequeño para quitar la canción que suena.",
+      "«Sigue en tu cola»: en Reproduciendo ves qué canción viene después.",
+      "El logo se decora en cada fiesta (Navidad, Año Nuevo, San Valentín, Fiestas Patrias, Halloween y más).",
+      "Este recuadro: cada actualización te contará qué cambió."
+    ],
+    "cambiado": [
+      "Repetir tiene 3 modos: 1 toque repite esta canción (sale un «1»), 2 toques repite toda la cola y 3 toques lo apaga.",
+      "Aleatorio ahora mezcla la cola de verdad; al apagarlo vuelve al orden normal.",
+      "El menú de calidad ya no se sale del recuadro: se desliza hacia arriba y abajo."
+    ],
+    "arreglado": [
+      "Al cerrar la app desde «Recientes» la música se detiene y la notificación desaparece.",
+      "En pausa, la notificación ya se puede deslizar para quitarla.",
+      "Las fotos de canales que no cargaban ahora muestran la inicial."
+    ],
+    "quitado": []
+  }
+}

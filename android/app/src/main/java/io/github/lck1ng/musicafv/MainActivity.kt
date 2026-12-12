@@ -191,6 +191,24 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun androidVersion(): Int = Build.VERSION.SDK_INT
 
+        /** Como se conecta el celular: {"tipo": "wifi" | "datos" | "otro" | "", "kbps": velocidad estimada de bajada, "cobra": si gasta datos}. */
+        @JavascriptInterface fun red(): String = runCatching {
+            val cm = getSystemService(android.net.ConnectivityManager::class.java)
+            val cap = cm.getNetworkCapabilities(cm.activeNetwork)
+            val o = JSONObject()
+            if (cap == null) return@runCatching o.put("tipo", "").toString()
+            val tipo = when {
+                cap.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                    cap.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "wifi"
+                cap.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "datos"
+                else -> "otro"
+            }
+            o.put("tipo", tipo)
+                .put("kbps", cap.linkDownstreamBandwidthKbps)
+                .put("cobra", cm.isActiveNetworkMetered)
+                .toString()
+        }.getOrDefault("{}")
+
         /** Lo que suena ahora (titulo, artista, portada, segundo, play/pausa) -> pantalla bloqueada y notificacion. */
         @JavascriptInterface fun estadoMusica(json: String) { MotorService.instancia?.actualizar(json) }
 

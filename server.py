@@ -96,6 +96,11 @@ def buscar():
                             "sig": sig, "canales": []})
         except Exception as ex:
             return jsonify({"error": str(ex)[:200]}), 400
+    if request.args.get("tipo") == "canales" and not q.startswith("http"):
+        try:
+            return jsonify(_busqueda_canales(q, sig))
+        except Exception as ex:
+            return jsonify({"error": str(ex)[:200]}), 400
     if not q.startswith("http"):
         try:
             return jsonify(_busqueda_youtube(q, sig))
@@ -244,7 +249,18 @@ def _del_canal(c):
         foto = "https:" + foto
     # YouTube pone el @usuario en subscriberCountText y los suscriptores en videoCountText
     subs = next((t for t in (_txt(c.get("videoCountText")), _txt(c.get("subscriberCountText"))) if "suscript" in t.lower()), "")
-    return {"id": c.get("channelId", ""), "nombre": _txt(c.get("title")), "foto": foto, "subs": subs}
+    usuario = next((t for t in (_txt(c.get("subscriberCountText")), _txt(c.get("videoCountText"))) if t.startswith("@")), "")
+    estilos = [((b.get("metadataBadgeRenderer") or {}).get("style") or "") for b in (c.get("ownerBadges") or [])]
+    verificado = "artista" if any("ARTIST" in e for e in estilos) else "si" if any("VERIFIED" in e for e in estilos) else ""
+    return {"id": c.get("channelId", ""), "nombre": _txt(c.get("title")), "foto": foto, "subs": subs,
+            "usuario": usuario, "verificado": verificado, "descripcion": _txt(c.get("descriptionSnippet"))[:160]}
+
+
+def _busqueda_canales(q, sig=None):
+    """Todos los canales de YouTube con ese nombre (filtro 'Canales'), con insignia de verificado y suscriptores."""
+    datos = _yt("search", {"continuation": sig} if sig else {"query": q, "params": "EgIQAg%3D%3D"})
+    canales = [c for c in (_del_canal(x) for x in _todos(datos, "channelRenderer")) if c["id"]]
+    return {"items": [], "sig": _sig(datos) if canales else None, "canales": canales}
 
 
 def _busqueda_youtube(q, sig=None):
@@ -404,6 +420,131 @@ def relacionados(vid):
     if len(_relacionados) > 300:
         _relacionados.clear()
     _relacionados[clave] = (time.time(), resp)
+    return jsonify(resp)
+
+
+# ---------- Detalles del video: vistas, me gusta y comentarios (como debajo del video en YouTube) ----------
+_detalles = {}      # id -> (hora, respuesta)
+_comentarios = {}   # (id, sig) -> (hora, respuesta)
+
+
+def _num_texto(t):
+    """'9.776.295' -> 9776295 (los numeros largos que YouTube escribe con puntos)."""
+    m = re.search(r"\d[\d.,\s\u00a0]*", t or "")
+    return int(re.sub(r"\D", "", m.group(0))) if m else 0
+
+
+def _detalles_youtube(vid):
+    datos = _yt("next", {"videoId": vid})
+    pri = next(iter(_todos(datos, "videoPrimaryInfoRenderer")), {}) or {}
+    vc = (pri.get("viewCount") or {}).get("videoViewCountRenderer") or {}
+    vistas_txt = _txt(vc.get("viewCount"))
+    vistas = _num_texto(vistas_txt)
+    en_vivo = bool(vc.get("isLive"))
+    likes, likes_exacto = "", 0
+    lb = next(iter(_todos(datos, "likeButtonViewModel")), None)
+    for b in _todos(lb, "buttonViewModel"):
+        if b.get("iconName") in ("LIKE", None) and b.get("title"):
+            likes = (b.get("title") or "").replace("\u00a0", " ")
+            likes_exacto = _num_texto(b.get("accessibilityText"))
+            break
+    coms_total = ""
+    for e in _todos(datos, "engagementPanelSectionListRenderer"):
+        if e.get("panelIdentifier") == "engagement-panel-comments-section":
+            h = (e.get("header") or {}).get("engagementPanelTitleHeaderRenderer") or {}
+            coms_total = _txt(h.get("contextualInfo")).replace("\u00a0", " ")
+    coms_sig = None
+    for it in _todos(datos, "itemSectionRenderer"):
+        if it.get("sectionIdentifier") == "comment-item-section":
+            coms_sig = _sig(it)
+            break
+    own = next(iter(_todos(datos, "videoOwnerRenderer")), {}) or {}
+    estilos = [((x.get("metadataBadgeRenderer") or {}).get("style") or "") for x in own.get("badges") or []]
+    fotos = ((own.get("thumbnail") or {}).get("thumbnails")) or []
+    canal = {
+        "id": next(iter(_todos(own, "browseId")), ""),
+        "nombre": _txt(own.get("title")),
+        "subs": _txt(own.get("subscriberCountText")).replace("\u00a0", " "),
+        "foto": fotos[-1]["url"] if fotos else "",
+        "verificado": "artista" if any("ARTIST" in e for e in estilos) else "si" if any("VERIFIED" in e for e in estilos) else "",
+    }
+    return {
+        "vistas": vistas, "vistas_txt": (f"{vistas:,}".replace(",", ".") + " vistas") if vistas else vistas_txt,
+        "vistas_corto": (_corto(vistas) + " vistas") if vistas else "",
+        "en_vivo": en_vivo,
+        "fecha": _txt(pri.get("relativeDateText")) or _txt(pri.get("dateText")),
+        "likes": likes, "likes_exacto": likes_exacto,
+        "comentarios_total": coms_total, "coms_sig": coms_sig if coms_total != "0" else None,
+        "canal": canal,
+    }
+
+
+@app.get("/api/detalles/<vid>")
+def detalles(vid):
+    if not re.fullmatch(r"[\w-]{11}", vid):
+        abort(404)
+    guardado = _detalles.get(vid)
+    if guardado and time.time() - guardado[0] < 1800:
+        return jsonify(guardado[1])
+    try:
+        resp = _detalles_youtube(vid)
+    except Exception as ex:
+        return jsonify({"error": str(ex)[:200]}), 502
+    if len(_detalles) > 300:
+        _detalles.clear()
+    _detalles[vid] = (time.time(), resp)
+    if resp["canal"]["id"]:
+        _duenos[vid] = resp["canal"]["id"]
+    return jsonify(resp)
+
+
+def _del_comentario(p):
+    pr = p.get("properties") or {}
+    au = p.get("author") or {}
+    tb = p.get("toolbar") or {}
+    return {
+        "id": pr.get("commentId", ""),
+        "texto": ((pr.get("content") or {}).get("content") or "")[:3000],
+        "fecha": pr.get("publishedTime", ""),
+        "autor": au.get("displayName", ""),
+        "foto": au.get("avatarThumbnailUrl", ""),
+        "verificado": bool(au.get("isVerified")),
+        "creador": bool(au.get("isCreator")),
+        "likes": (tb.get("likeCountNotliked") or "").replace("\u00a0", " ").strip(),
+        "respuestas": (tb.get("replyCount") or "").strip() if isinstance(tb.get("replyCount"), str) else "",
+    }
+
+
+@app.get("/api/comentarios/<vid>")
+def comentarios(vid):
+    """Comentarios del video (los mas destacados primero) y 'sig' para cargar mas al bajar."""
+    if not re.fullmatch(r"[\w-]{11}", vid):
+        abort(404)
+    sig = request.args.get("sig") or None
+    clave = (vid, sig)
+    guardado = _comentarios.get(clave)
+    if guardado and time.time() - guardado[0] < 1800:
+        return jsonify(guardado[1])
+    try:
+        if not sig:
+            sig = _detalles_youtube(vid)["coms_sig"]
+            if not sig:
+                return jsonify({"items": [], "sig": None})
+        datos = _yt("next", {"continuation": sig})
+        cargas = {p.get("key"): p for p in _todos(datos, "commentEntityPayload") if isinstance(p, dict)}
+        items = []
+        for hilo in _todos(datos, "commentThreadRenderer"):   # en el orden en que YouTube los muestra
+            clave_c = next(iter(_todos(hilo, "commentKey")), None)
+            if clave_c in cargas:
+                items.append(_del_comentario(cargas.pop(clave_c)))
+        if not items:
+            items = [_del_comentario(p) for p in cargas.values() if (p.get("properties") or {}).get("replyLevel", 0) == 0]
+        resp = {"items": [c for c in items if c["texto"]], "sig": _sig(datos) if items else None}
+    except Exception as ex:
+        return jsonify({"error": str(ex)[:200]}), 502
+    if len(_comentarios) > 300:
+        _comentarios.clear()
+    _comentarios[clave] = (time.time(), resp)
     return jsonify(resp)
 
 
