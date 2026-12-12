@@ -19,6 +19,7 @@ import android.speech.RecognizerIntent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -40,6 +41,7 @@ class MainActivity : Activity() {
     private var pantallaCompleta: View? = null
     private var videoLleno = false   // la pantalla pidio pantalla completa para el video
     private var alSalirDePantallaCompleta: WebChromeClient.CustomViewCallback? = null
+    private var alElegirFoto: ValueCallback<Array<Uri>>? = null   // la foto de perfil que eligio de la galeria
     private val actualizador by lazy {
         Actualizador(this) { js -> runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(js, null) } }
     }
@@ -79,6 +81,18 @@ class MainActivity : Activity() {
                     ViewCompat.requestApplyInsets(raiz)
                 }
                 override fun onHideCustomView() = salirDePantallaCompleta()
+
+                // Elegir la foto del perfil desde la galeria
+                override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                    alElegirFoto?.onReceiveValue(null)
+                    alElegirFoto = cb
+                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
+                    if (runCatching { startActivityForResult(Intent.createChooser(i, "Elige tu foto"), PEDIDO_FOTO) }.isFailure) {
+                        alElegirFoto = null
+                        return false
+                    }
+                    return true
+                }
             }
         }
         raiz.addView(web)
@@ -128,6 +142,11 @@ class MainActivity : Activity() {
     @Deprecated("Activity simple: sigue funcionando en todas las versiones")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PEDIDO_FOTO) {
+            alElegirFoto?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            alElegirFoto = null
+            return
+        }
         if (requestCode != PEDIDO_VOZ) return
         val texto = if (resultCode == RESULT_OK)
             data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty() else ""
@@ -234,6 +253,11 @@ class MainActivity : Activity() {
 
         /** Lo que suena ahora (titulo, artista, portada, segundo, play/pausa) -> pantalla bloqueada y notificacion. */
         @JavascriptInterface fun estadoMusica(json: String) { MotorService.instancia?.actualizar(json) }
+        /** El fondo elegido en Ajustes > Apariencia tambien pinta la franja de la hora y de los botones. */
+        @JavascriptInterface fun colorFondo(color: String) {
+            val c = runCatching { Color.parseColor(color) }.getOrNull() ?: return
+            runOnUiThread { raiz.setBackgroundColor(c); if (::web.isInitialized) web.setBackgroundColor(c) }
+        }
 
         @JavascriptInterface fun version(): String =
             runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }.getOrDefault("")
@@ -315,6 +339,7 @@ class MainActivity : Activity() {
     companion object {
         private val FONDO = Color.parseColor("#131318")
         private const val PEDIDO_VOZ = 7
+        private const val PEDIDO_FOTO = 8
 
         /** Pantallas de "inicio automatico / segundo plano" de cada marca (se prueba una por una). */
         private val AJUSTES_MARCA = listOf(

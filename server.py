@@ -532,7 +532,19 @@ def _detalles_youtube(vid):
         "likes": likes, "likes_exacto": likes_exacto,
         "comentarios_total": coms_total, "coms_sig": coms_sig if coms_total != "0" else None,
         "canal": canal,
+        "musica": _ficha_musica(datos),
     }
+
+
+def _ficha_musica(datos):
+    """La ficha 'Musica' que YouTube pone bajo las canciones: nombre, artista y album (para las estadisticas)."""
+    def texto(v):
+        return (v.get("content") if isinstance(v, dict) else v) or ""
+    for x in _todos(datos, "videoAttributeViewModel"):
+        cancion, artista, album = texto(x.get("title")), texto(x.get("subtitle")), texto(x.get("secondarySubtitle"))
+        if cancion and artista:
+            return {"cancion": cancion[:150], "artista": artista[:120], "album": album[:150]}
+    return None
 
 
 @app.get("/api/detalles/<vid>")
@@ -685,6 +697,9 @@ def canal(cid):
 TIPOS = {
     # tipo: (formato de yt-dlp, nombre del archivo, extensiones validas)
     "audio": ("bestaudio[ext=m4a]/bestaudio", "%(id)s.audio.%(ext)s", (".m4a", ".webm")),
+    # Calidad de audio (Ajustes): "maxima" = Opus ~160 kbps, lo mejor que tiene YouTube; "baja" = ~50 kbps (ahorra datos)
+    "audiomax": ("251/bestaudio[acodec=opus]/bestaudio", "%(id)s.audiomax.%(ext)s", (".webm", ".m4a")),
+    "audiobaja": ("139/bestaudio[ext=m4a][abr<80]/bestaudio[ext=m4a]/bestaudio", "%(id)s.audiobaja.%(ext)s", (".m4a", ".webm")),
     "video": (
         # Sin ffmpeg (Android) no se puede unir imagen y sonido: se usa un video que ya viene unido
         "bv*[vcodec^=avc1][height<=1080]+ba[ext=m4a]/b[ext=mp4][height<=1080]/b" if FFMPEG
@@ -739,7 +754,7 @@ def _bajar(vid, tipo, t):
     formato, nombre, _ = TIPOS[tipo]
 
     def avance(d):
-        if d.get("status") == "downloading" and tipo == "audio":
+        if d.get("status") == "downloading" and tipo.startswith("audio"):
             t.tmp = d.get("tmpfilename") or d.get("filename")
             fi = d.get("info_dict") or {}
             if fi.get("url") and not t.url:
@@ -759,7 +774,7 @@ def _bajar(vid, tipo, t):
         # Una transmision EN VIVO nunca termina de bajar: no se baja (se transmite con /api/vivo)
         match_filter=lambda info, *, incomplete=False: _marcar_vivo(info, t),
         # El audio se deja tal cual llega: asi lo que suena mientras baja es igual al archivo final
-        fixup="never" if tipo == "audio" else "detect_or_warn",
+        fixup="never" if tipo.startswith("audio") else "detect_or_warn",
     )
     url = f"https://www.youtube.com/watch?v={vid}"
     if tipo == "video" and not FFMPEG and ANDROID:
@@ -981,14 +996,20 @@ def _servir(vid, tipo, estricto=False):
 @app.get("/api/audio/<vid>")
 def audio(vid):
     a = request.args
+    tipo = {"max": "audiomax", "baja": "audiobaja"}.get(a.get("cal"), "audio")
     if a.get("musica") and len(vid) == 11 and not _archivo_descargado(vid, "audio"):
         # Modo "solo audio": la cancion sin el relleno del video, si existe
         v = _version_musica(vid, a.get("titulo", ""), a.get("canal", ""), float(a.get("duracion") or 0))
         if v.get("musica"):
             try:
-                return _servir(v["musica"], "audio", estricto=True)
+                return _servir(v["musica"], tipo, estricto=True)
             except Exception:
                 pass  # si falla, suena la del video
+    if tipo != "audio" and not _archivo_descargado(vid, "audio"):   # descargada: suena tu archivo
+        try:
+            return _servir(vid, tipo, estricto=True)
+        except Exception:
+            pass  # si esa calidad falla, suena la normal
     return _servir(vid, "audio")
 
 
@@ -1244,12 +1265,13 @@ def _preparar_una(c):
             destino = v.get("musica") or vid
         except Exception:
             pass
-    if _buscar_en_cache(destino, "audio") or (destino, "audio") in _en_curso:
+    tipo = {"max": "audiomax", "baja": "audiobaja"}.get(c.get("cal"), "audio")
+    if _buscar_en_cache(destino, tipo) or (destino, tipo) in _en_curso:
         return
     if not _previas.acquire(timeout=120):
         return
     try:
-        t = _iniciar(destino, "audio")
+        t = _iniciar(destino, tipo)
         t.fin.wait(300)
     finally:
         _previas.release()
@@ -1304,15 +1326,71 @@ def _ffmpeg(*args):
     )
 
 
-def _hacer_descarga(c, tipo):
+CALIDADES = {
+    # audio: MP3 (PC, con ffmpeg) con estos kbps, "m4a" = sin convertir; en el celular "alta" o "ahorro"
+    "audio": ("320", "256", "192", "128", "m4a", "alta", "ahorro", "max"),
+    "video": ("1080", "720", "480", "360"),
+}
+
+
+def _bajar_a_medida(vid, tipo, calidad):
+    """Descarga con otra calidad: se baja aparte (no toca lo que se usa para escuchar)."""
+    url = f"https://www.youtube.com/watch?v={vid}"
+    base = CACHE / f"{vid}.dl{calidad}"
+    opts = dict(BASE_OPTS, noprogress=True, ffmpeg_location=FFMPEG, merge_output_format="mp4",
+                extractor_args={"youtube": {"player_client": ["visionos"]}})
+
+    def bajar(formato, destino):
+        for f in CACHE.glob(destino.name + ".*"):
+            f.unlink(missing_ok=True)
+        try:
+            with yt_dlp.YoutubeDL(dict(opts, format=formato, outtmpl=str(destino) + ".%(ext)s")) as y:
+                y.download([url])
+        except Exception:
+            with yt_dlp.YoutubeDL(dict(opts, format=formato, outtmpl=str(destino) + ".%(ext)s", extractor_args={})) as y:
+                y.download([url])
+        hechos = [f for f in CACHE.glob(destino.name + ".*") if f.suffix in (".m4a", ".mp4", ".webm") and f.stat().st_size]
+        if not hechos:
+            raise RuntimeError("no se pudo bajar")
+        return hechos[0]
+
+    if tipo == "audio":  # "ahorro": la version liviana de YouTube (~50 kbps)
+        return bajar("ba[ext=m4a][abr<80]/ba[ext=m4a]", base)
+    alto = int(calidad)
+    if FFMPEG:
+        return bajar(f"bv*[vcodec^=avc1][height<={alto}]+ba[ext=m4a]/b[ext=mp4][height<={alto}]/b[height<={alto}]/b", base)
+    # Celular: imagen y sonido por separado y Android los une (sin volver a codificar)
+    solo = bajar(f"bv[vcodec^=avc1][height<={alto}][ext=mp4][protocol=https]/bv[vcodec^=avc1][height<={alto}][ext=mp4]", CACHE / f"{vid}.dl{calidad}v")
+    son = bajar("ba[ext=m4a]", CACHE / f"{vid}.dl{calidad}a")
+    final = CACHE / f"{vid}.dl{calidad}.mp4"
+    try:
+        from java import jclass  # Chaquopy: llama a Kotlin
+        jclass("io.github.lck1ng.musicafv.Unir").unir(str(solo), str(son), str(final))
+    finally:
+        solo.unlink(missing_ok=True)
+        son.unlink(missing_ok=True)
+    return final
+
+
+def _hacer_descarga(c, tipo, calidad=""):
     clave = f"{c['id']}:{tipo}"
+    aparte = None
     try:
         origen = None
-        if tipo == "audio":  # el MP3 se guarda en "version musica" (sin el relleno del video)
+        if (tipo == "audio" and calidad == "ahorro") or (tipo == "video" and calidad in ("720", "480", "360")):
+            origen = aparte = _bajar_a_medida(c["id"], tipo, calidad)
+        # MP3 320/256 y "max": se parte de la mejor que tiene YouTube (Opus ~160 kbps)
+        fuente = "audiomax" if calidad in ("320", "256", "max") else "audio"
+        if not origen and tipo == "audio":  # el MP3 se guarda en "version musica" (sin el relleno del video)
             try:
                 v = _version_musica(c["id"], c.get("titulo", ""), c.get("canal", ""), float(c.get("duracion") or 0))
                 if v.get("musica"):
-                    origen = _descargar(v["musica"], "audio")
+                    origen = _descargar(v["musica"], fuente)
+            except Exception:
+                origen = None
+        if not origen and tipo == "audio" and fuente != "audio":
+            try:
+                origen = _descargar(c["id"], fuente)
             except Exception:
                 origen = None
         origen = origen or _descargar(c["id"], tipo)
@@ -1320,13 +1398,14 @@ def _hacer_descarga(c, tipo):
             raise RuntimeError("no se pudo bajar")
         carpeta = CARPETAS[tipo]
         carpeta.mkdir(parents=True, exist_ok=True)
-        ext = (".mp3" if FFMPEG else ".m4a") if tipo == "audio" else ".mp4"
+        sin_convertir = tipo == "audio" and (not FFMPEG or (calidad == "m4a" and origen.suffix == ".m4a"))
+        ext = (origen.suffix if sin_convertir else ".mp3") if tipo == "audio" else ".mp4"
         destino = carpeta / f"{_nombre_seguro(c['titulo'])}{ext}"
         if destino.exists():
             destino = carpeta / f"{_nombre_seguro(c['titulo'])} ({c['id']}){ext}"
         meta = ["-metadata", f"title={c['titulo']}", "-metadata", f"artist={c.get('canal', '')}",
                 "-metadata", "comment=Descargado con MusicaFV"]
-        if not FFMPEG:  # Android: se copia tal cual y se le ponen titulo, artista y caratula
+        if not FFMPEG or sin_convertir:  # se copia tal cual y se le ponen titulo, artista y caratula
             _copiar_con_etiquetas(origen, destino, c)
         elif tipo == "audio":
             portada = CACHE / f"{c['id']}.portada.jpg"
@@ -1339,7 +1418,7 @@ def _hacer_descarga(c, tipo):
                                "-metadata:s:v", "comment=Cover (front)"]
             except Exception:
                 con_portada = ["-map", "0:a"]
-            _ffmpeg("-i", str(origen), *con_portada, "-c:a", "libmp3lame", "-b:a", "256k",
+            _ffmpeg("-i", str(origen), *con_portada, "-c:a", "libmp3lame", "-b:a", (calidad if calidad in ("320", "192", "128") else "256") + "k",
                     "-id3v2_version", "3", *meta, str(destino))
             portada.unlink(missing_ok=True)
         else:
@@ -1355,6 +1434,9 @@ def _hacer_descarga(c, tipo):
         _trabajos[clave] = {"estado": "listo", "titulo": c["titulo"], "tipo": tipo}
     except Exception:
         _trabajos[clave] = {"estado": "error", "titulo": c.get("titulo", ""), "tipo": tipo}
+    finally:
+        if aparte:
+            aparte.unlink(missing_ok=True)
 
 
 def _copiar_con_etiquetas(origen, destino, c):
@@ -1381,6 +1463,7 @@ def _copiar_con_etiquetas(origen, destino, c):
 def descargar():
     datos = request.get_json(silent=True) or {}
     c, tipo = datos.get("cancion") or {}, datos.get("tipo")
+    calidad = str(datos.get("calidad") or "")
     vid = c.get("id", "")
     if tipo not in CARPETAS or len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
         abort(400)
@@ -1390,7 +1473,9 @@ def descargar():
     if _archivo_descargado(vid, tipo):
         return jsonify({"ok": True, "ya": True})
     _trabajos[clave] = {"estado": "bajando", "titulo": c.get("titulo", ""), "tipo": tipo}
-    threading.Thread(target=_hacer_descarga, args=(c, tipo), daemon=True).start()
+    if calidad not in CALIDADES.get(tipo, ()):
+        calidad = ""
+    threading.Thread(target=_hacer_descarga, args=(c, tipo, calidad), daemon=True).start()
     return jsonify({"ok": True})
 
 
@@ -1653,10 +1738,12 @@ def _elegir_letra(resultados, duracion, titulo=""):
     return min(buenos, key=puntaje) if buenos else None
 
 
-def _buscar_letra(titulo, canal, duracion, texto=""):
+def _buscar_letra(titulo, canal, duracion, texto="", exacto=None):
     """Prueba varias formas de buscar (como esta, al reves, solo la cancion, el titulo entero)."""
     artista, cancion = _separar_titulo(titulo, canal)
     intentos = []
+    if exacto and not texto:  # nombre y artista exactos de la ficha "Musica" de YouTube: lo mas seguro
+        intentos.append({"track_name": exacto["cancion"], "artist_name": exacto["artista"]})
     if texto:
         intentos.append({"q": texto})
         referencia = texto
@@ -1690,6 +1777,30 @@ def _buscar_letra(titulo, canal, duracion, texto=""):
     return elegida, artista, cancion, fallos == len(intentos)
 
 
+def _letra_ytmusic(vid):
+    """Letra de YouTube Music (de LyricFind o Musixmatch, sin tiempos) y de donde viene."""
+    datos = _yt("next", {"videoId": vid}, musica=True)
+    ids = [b for b in _todos(datos, "browseId") if str(b).startswith("MPLYt")]
+    if not ids:
+        return None
+    hoja = next(iter(_todos(_yt("browse", {"browseId": ids[0]}, musica=True), "musicDescriptionShelfRenderer")), None)
+    if not hoja:
+        return None
+    texto = "".join(r.get("text", "") for r in (hoja.get("description") or {}).get("runs", [])).replace("\r", "").strip()
+    fuente = "".join(r.get("text", "") for r in (hoja.get("footer") or {}).get("runs", [])).strip()
+    return {"texto": texto, "fuente": fuente.replace("Fuente:", "").replace("Source:", "").strip()} if texto else None
+
+
+def _musica_de(vid):
+    guardado = _detalles.get(vid)
+    if guardado:
+        return guardado[1].get("musica")
+    try:
+        return _ficha_musica(_yt("next", {"videoId": vid}))
+    except Exception:
+        return None
+
+
 @app.get("/api/letra/<vid>")
 def letra(vid):
     if len(vid) != 11 or not all(ch.isalnum() or ch in "-_" for ch in vid):
@@ -1709,9 +1820,23 @@ def letra(vid):
     canal = request.args.get("canal", "")
     duracion = float(request.args.get("duracion") or 0)
     # buscada a mano: puede ser otra version (en vivo, mas larga): no se descarta por la duracion
-    elegida, artista, cancion, sin_internet = _buscar_letra(titulo, canal, 0 if texto else duracion, texto)
+    exacto = None if texto else _musica_de(vid)
+    # Se prefiere la letra medida sobre la cancion de estudio (la app la acomoda sola al video)
+    ver = _leer_json(VERSIONES, {}).get(vid) or {}
+    objetivo = float(ver["duracion"]) if ver.get("musica") and ver.get("duracion") else duracion
+    elegida, artista, cancion, sin_internet = _buscar_letra(titulo, canal, 0 if texto else objetivo, texto, exacto)
     if sin_internet:
         return jsonify({"error": "sin conexion"})  # no se guarda: se reintenta luego
+    fuente = "LRCLIB" if elegida else ""
+    if not elegida and not texto and request.args.get("ytm") != "0":
+        try:  # respaldo: la letra que muestra YouTube Music
+            yt = _letra_ytmusic(vid)
+        except Exception:
+            yt = None
+        if yt:
+            elegida = {"plainLyrics": yt["texto"], "trackName": (exacto or {}).get("cancion") or cancion,
+                       "artistName": (exacto or {}).get("artista") or artista}
+            fuente = f"YouTube Music · {yt['fuente']}" if yt["fuente"] else "YouTube Music"
     if texto and not elegida:
         return jsonify({"nada": True, "buscado": texto})  # busqueda a mano sin suerte: no borra la que habia
     datos = {
@@ -1720,6 +1845,7 @@ def letra(vid):
         "cancion": (elegida or {}).get("trackName") or cancion,
         "artista": (elegida or {}).get("artistName") or artista,
         "duracion": (elegida or {}).get("duration") or 0,
+        "fuente": fuente,
     }
     guardada.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
     return jsonify(datos)

@@ -15,7 +15,21 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ---
 
-## Novedades (versión 1.12)
+## Novedades (versión 1.13)
+
+- ⚙️ **Ajustes** (el círculo de arriba a la derecha): tu perfil arriba y debajo Apariencia, Letra, Descargas y Novedades.
+- 👤 **Tu perfil**: pon tu **nombre, apodo y foto**.
+- 🎨 **Apariencia**: 8 colores para la app (incluido **Perú 🇵🇪**) y 4 fondos (oscuro, **negro puro** que ahorra batería, azul noche, morado).
+- 🖥️ **Nuevo diseño en la PC, al estilo de YouTube Music**: menú a la izquierda, buscador limpio, íconos y barra de reproducción nueva (el celular no cambia).
+- 🎧 **Calidad de audio como en Apple Music**: una con WiFi y otra con datos (Alta eficiencia, Alta o **Máxima**: Opus ~160 kbps, lo mejor que tiene YouTube) y **Volumen parejo** (como Sound Check).
+- 🎤 **Letra más bonita**: estilo **karaoke** (se va pintando mientras la cantan), tamaño, posición y la portada difuminada de fondo. Si LRCLIB no tiene la letra, se trae la de **YouTube Music** (LyricFind/Musixmatch).
+- ⏱️ **La letra va sola al ritmo exacto**, también con el videoclip: la app compara el sonido del video con la canción de estudio y descubre la intro y las escenas. Si te pierdes, **⤓ Volver a donde va la canción**.
+- ⬇️ **Elige la calidad al descargar**: canciones (MP3 320/256/192/128 o M4A en PC; alta o ahorro en el celular) y videos en **1080p, 720p, 480p o 360p**, con lo que ocupará.
+- 📊 **Tus estadísticas**: horas escuchando música, reproducciones, canciones y artistas (últimos 30 días o desde el inicio), gráficos de tus **últimos 30 días**, **a qué hora** y **qué días** escuchas más.
+- 🔥 **Racha**: escucha al menos 3 minutos al día y la racha sube; si un día no escuchas vuelve a empezar, pero tu **racha más larga** queda guardada.
+- 🏆 Tus **canciones, artistas y álbumes más escuchados**, los **artistas que descubriste** y lo que está **sonando ahora**. Todo se guarda solo en tu equipo.
+
+## Versión 1.12
 
 - 📥 **Importar tus playlists** de **Spotify, YouTube Music, YouTube, SoundCloud, Deezer y Apple Music**: en *Listas* toca **📥 Importar playlist** y pega el enlace (la playlist debe ser pública o compartida por enlace; la app **nunca** entra a tu cuenta ni pide contraseñas). También puedes pegar una lista «Artista - Canción».
 - 🎯 **La misma canción, no otra con el mismo nombre**: cada canción se compara por **nombre, artista y duración**. Las seguras entran solas; si hay duda (otra versión, otra duración) tú eliges cuál es y puedes escucharla antes ▶; las que no aparecen se avisan.

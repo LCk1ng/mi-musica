@@ -1,4 +1,28 @@
 {
+  "1.13.0": {
+    "fecha": "2026-12-12",
+    "nuevo": [
+      "Nuevo diseño en la PC, al estilo de YouTube Music: menú a la izquierda (Para ti, Buscar y Tu biblioteca), buscador más limpio, íconos en vez de emojis, barra de abajo con los controles a la izquierda y la barra de avance arriba de todo, y un ♡ para guardar en favoritos lo que suena. En el celular todo sigue igual.",
+      "Ajustes: toca el círculo de arriba a la derecha. Arriba está tu perfil y abajo Apariencia, Calidad de audio, Letra, Descargas y Novedades.",
+      "Tu perfil: pon tu nombre, apodo y foto (o elige un color).",
+      "Apariencia: elige el color de la app (MusicaFV, Océano, Atardecer, Bosque, Rosa, Fuego, Perú, Hielo) y el fondo (oscuro, negro puro que ahorra batería, azul noche o morado).",
+      "Calidad de audio como en Apple Music: una calidad con WiFi y otra con datos (Alta eficiencia, Alta o Máxima: Opus ~160 kbps, lo mejor que tiene YouTube) y «Volumen parejo» (como Sound Check).",
+      "La letra va sola al ritmo exacto, también con el videoclip: la app compara el sonido del video con la canción (como Shazam) y descubre la intro, las escenas y los silencios. Ya no hay que usar los botones de adelantar o atrasar.",
+      "Si mueves la letra con el dedo y te pierdes, toca «⤓ Volver a donde va la canción». Los botones para ajustar a mano quedan guardados en ⏱.",
+      "Letra más bonita: estilo karaoke (la línea se va pintando mientras la cantan), brillo o simple; tamaño de la letra, a la izquierda o al centro, y la portada de la canción difuminada de fondo.",
+      "Más letras: si no hay letra con tiempos, se trae la de YouTube Music (de LyricFind o Musixmatch). Abajo de la letra dice de dónde salió.",
+      "Al descargar eliges la calidad: canciones en varias calidades (en el celular: alta o ahorro de espacio) y videos en 1080p, 720p, 480p o 360p. Te dice cuánto ocupará.",
+      "Tus estadísticas: horas escuchando música, reproducciones, canciones y artistas, de los últimos 30 días o desde el inicio.",
+      "Racha 🔥: si escuchas al menos 3 minutos cada día, la racha sube. Si un día no escuchas, vuelve a empezar, pero tu racha más larga queda guardada.",
+      "Gráficos de tus últimos 30 días, a qué hora escuchas más y qué días de la semana. Toca una barra para ver cuánto escuchaste.",
+      "Tus canciones, artistas y álbumes más escuchados (toca una canción para ponerla) y los artistas nuevos que descubriste.",
+      "Arriba del perfil ves lo que está sonando ahora.",
+      "Todo se guarda solo en tu celular o PC, no se envía a ningún lado."
+    ],
+    "cambiado": [],
+    "arreglado": [],
+    "quitado": []
+  },
   "1.12.1": {
     "fecha": "2026-12-11",
     "nuevo": [
