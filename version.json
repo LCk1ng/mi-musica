@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
-  "android": "v1.11.0-beta",
-  "notas": "Calidad automatica segun WiFi o datos, menu de calidad que se desliza, pestana Canales con verificados y suscriptores, vistas, me gusta y comentarios del video, X para quitar la cancion, Aleatorio y Repetir arreglados, la notificacion ya no se queda pegada y el logo se decora en cada fiesta."
+  "version": "1.12.0",
+  "android": "v1.12.0-beta",
+  "notas": "Importar playlists de Spotify, YouTube Music, YouTube, SoundCloud, Deezer y Apple Music comparando nombre, artista y duracion para que sea la misma cancion."
 }

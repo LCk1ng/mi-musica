@@ -1,4 +1,16 @@
 {
+  "1.12.0": {
+    "fecha": "2026-12-11",
+    "nuevo": [
+      "Importar playlists de Spotify, YouTube Music, YouTube, SoundCloud, Deezer y Apple Music: en «Listas» toca «📥 Importar playlist» y pega el enlace. La app nunca entra a tu cuenta ni pide contraseñas.",
+      "Cada canción se compara por nombre, artista y duración para que sea la MISMA grabación. Las seguras entran solas; si hay duda tú eliges (y puedes escucharla antes con ▶).",
+      "También puedes pegar una lista escrita: «Artista - Canción», una por línea.",
+      "El ícono de la app en tu celular también se decora en cada fiesta (gorro de Navidad, corazón en San Valentín, escarapela en Fiestas Patrias…). Cambia cuando sales de la app."
+    ],
+    "cambiado": [],
+    "arreglado": [],
+    "quitado": []
+  },
   "1.11.0": {
     "fecha": "2026-12-11",
     "nuevo": [

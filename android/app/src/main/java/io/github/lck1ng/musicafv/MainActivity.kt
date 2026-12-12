@@ -103,6 +103,12 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // El icono de fiesta se cambia con la app en segundo plano y sin musica (algunos celulares cierran la app al cambiarlo)
+        if (MotorService.instancia?.estaSonando() != true) IconoFiesta.actualizar(applicationContext)
+    }
+
     override fun onResume() {
         super.onResume()
         actualizador.alVolver()   // por si volvio de dar el permiso de instalar la actualizacion

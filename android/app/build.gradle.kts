@@ -64,7 +64,7 @@ android {
 // Los archivos compartidos con la PC (motor y pantalla) se copian al armar la APK
 val copiarCompartido = tasks.register<Sync>("copiarCompartido") {
     from(rootProject.file("..")) {
-        include("server.py", "actualizador.py", "version.json", "actualizar.json", "static/**")
+        include("server.py", "importar.py", "actualizador.py", "version.json", "actualizar.json", "static/**")
     }
     into(layout.buildDirectory.dir("compartido"))
 }
@@ -94,6 +94,7 @@ chaquopy {
             install("flask")
             install("waitress")
             install("mutagen")
+            install("certifi")
         }
     }
     // Las rutas de Python de esta PC viven en ~/.gradle/gradle.properties (no en el proyecto)

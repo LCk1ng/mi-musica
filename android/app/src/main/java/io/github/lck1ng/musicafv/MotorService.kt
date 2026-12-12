@@ -56,6 +56,7 @@ class MotorService : Service() {
     private var titulo = ""
     private var artista = ""
     private var sonando = false
+    fun estaSonando() = hayCancion && sonando
     private var cargando = false
     private var enVivo = false
     private var duracionMs = 0L
@@ -263,6 +264,7 @@ class MotorService : Service() {
         sesion.isActive = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+        IconoFiesta.actualizar(applicationContext)   // al cerrar del todo tambien se pone el icono de la fiesta
         Process.killProcess(Process.myPid())   // cierra todo: pantalla y motor
     }
 

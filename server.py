@@ -423,6 +423,62 @@ def relacionados(vid):
     return jsonify(resp)
 
 
+# ---------- Importar playlists de Spotify, YouTube Music, SoundCloud, Deezer, Apple Music o una lista en texto ----------
+import importar  # noqa: E402  (va aparte para que server.py no crezca mas)
+
+_importaciones = {}   # id -> estado del trabajo (la pantalla pregunta cada segundo)
+
+
+def _importar_trabajo(tid, entrada):
+    t = _importaciones[tid]
+    try:
+        with yt_dlp.YoutubeDL(dict(BASE_OPTS, extract_flat=True, ignoreerrors=True, quiet=True, no_warnings=True)) as ydl:
+            p = importar.leer(entrada, ydl)
+        if not p["canciones"]:
+            raise ValueError("No encontré canciones en esa playlist (¿es privada o está vacía?)")
+        t.update(estado="buscando", nombre=p["nombre"], servicio=p["servicio"], aviso=p["aviso"], total=len(p["canciones"]))
+        buscar = lambda q: _ytmusic_pagina(q)[0]
+        videos = lambda q: _busqueda_youtube(q)["items"]
+        resultados = [None] * len(p["canciones"])
+
+        def una(i):
+            c = p["canciones"][i]
+            try:
+                r = importar.emparejar(c, buscar, videos)
+            except Exception:
+                r = {"estado": "no", "elegida": None, "opciones": [], "motivo": "sin internet"}
+            resultados[i] = dict(r, origen={k: c[k] for k in ("titulo", "artista", "duracion")})
+            t["hechas"] += 1
+
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(5) as ex:
+            list(ex.map(una, range(len(resultados))))
+        t.update(estado="listo", resultados=resultados)
+    except Exception as ex:
+        t.update(estado="error", mensaje=str(ex)[:300] if isinstance(ex, ValueError) else "No se pudo leer la playlist. Revisa el enlace y tu internet.")
+
+
+@app.post("/api/importar")
+def importar_empezar():
+    entrada = ((request.get_json(silent=True) or {}).get("entrada") or "").strip()[:200000]
+    if not entrada:
+        return jsonify({"error": "Pega el enlace de tu playlist"}), 400
+    for k in [k for k, v in _importaciones.items() if time.time() - v["hora"] > 3600]:
+        _importaciones.pop(k, None)
+    tid = hashlib.sha1(f"{time.time()}{entrada}".encode()).hexdigest()[:12]
+    _importaciones[tid] = {"hora": time.time(), "estado": "leyendo", "total": 0, "hechas": 0, "nombre": "", "servicio": "", "aviso": ""}
+    threading.Thread(target=_importar_trabajo, args=(tid, entrada), daemon=True).start()
+    return jsonify({"id": tid})
+
+
+@app.get("/api/importar/<tid>")
+def importar_estado(tid):
+    t = _importaciones.get(tid)
+    if not t:
+        abort(404)
+    return jsonify({k: v for k, v in t.items() if k != "hora"})
+
+
 # ---------- Detalles del video: vistas, me gusta y comentarios (como debajo del video en YouTube) ----------
 _detalles = {}      # id -> (hora, respuesta)
 _comentarios = {}   # (id, sig) -> (hora, respuesta)

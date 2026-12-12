@@ -544,6 +544,39 @@
   html.movil .menu > button { min-height:46px; font-size:15px; }
   #dLista { width:min(440px, calc(100% - 24px)); padding:0; border:1px solid var(--borde); border-radius:20px; background:#1f1f27; color:var(--texto); }
   #dLista::backdrop, #dNovedades::backdrop { background:#000b; }
+  /* Importar playlists de otras apps */
+  #dImportar { width:min(560px, calc(100% - 16px)); max-height:min(90vh, 860px); padding:0; border:1px solid var(--borde); border-radius:20px;
+    background:#1f1f27; color:var(--texto); }
+  #dImportar[open] { display:flex; flex-direction:column; }
+  #dImportar::backdrop { background:#000b; }
+  #dImportar .im-cab { padding:20px 20px 6px; } #dImportar h2 { margin:0; font-size:19px; }
+  #dImportar .im-cuerpo { overflow-y:auto; overscroll-behavior:contain; padding:6px 20px 10px; display:flex; flex-direction:column; gap:12px; }
+  #dImportar .im-pie { display:flex; gap:10px; justify-content:flex-end; padding:10px 20px 18px; border-top:1px solid var(--borde); }
+  #dImportar .im-pie button { min-height:44px; padding:0 18px; border-radius:999px; background:#2b2b36; font-weight:600; }
+  #dImportar .im-pie button.principal { background:var(--degradado); color:#fff; }
+  #dImportar .im-pie button:disabled { opacity:.5; cursor:default; }
+  #imEntrada { width:100%; box-sizing:border-box; min-height:86px; resize:vertical; border-radius:12px; border:1px solid var(--borde); background:#15151c;
+    color:var(--texto); font:inherit; font-size:15px; padding:12px; }
+  #dImportar .ayuda { font-size:13.5px; color:var(--suave); line-height:1.5; margin:0; }
+  #dImportar .apps { display:flex; flex-wrap:wrap; gap:6px; } #dImportar .apps span { background:#2b2b36; border-radius:999px; padding:4px 10px; font-size:12.5px; }
+  #dImportar details { background:#15151c; border-radius:12px; padding:8px 12px; font-size:13.5px; } #dImportar summary { cursor:pointer; min-height:28px; }
+  #dImportar details li { margin:4px 0; color:#ddd; }
+  .im-barra { height:8px; border-radius:4px; background:#2b2b36; overflow:hidden; } .im-barra i { display:block; height:100%; width:0; background:var(--degradado); transition:width .3s; }
+  .im-resumen { display:flex; flex-wrap:wrap; gap:8px; } .im-resumen span { border-radius:999px; padding:6px 12px; font-size:13.5px; font-weight:600; background:#2b2b36; }
+  .im-aviso { background:#3a2f12; color:#fde68a; border-radius:10px; padding:8px 12px; font-size:13px; margin:0; }
+  .im-nombre { display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--suave); }
+  .im-nombre input { min-height:44px; border-radius:12px; border:1px solid var(--borde); background:#15151c; color:var(--texto); font:inherit; font-size:16px; padding:0 12px; }
+  .im-sec h3 { font-size:15px; margin:6px 0 8px; }
+  .im-duda { background:#15151c; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; }
+  .im-duda .orig { font-size:14px; } .im-duda .orig b { font-weight:700; } .im-duda .motivo { font-size:12.5px; color:#fbbf24; }
+  .im-op { display:flex; align-items:center; gap:10px; min-height:52px; border-radius:10px; padding:4px 6px; cursor:pointer; }
+  .im-op:hover { background:#ffffff0a; } .im-op:has(input:checked) { background:#8b5cf62a; outline:1px solid #8b5cf680; }
+  .im-op input { width:20px; height:20px; accent-color:#8b5cf6; flex:none; }
+  .im-op img { width:44px; height:44px; border-radius:6px; object-fit:cover; background:#333; flex:none; }
+  .im-op .t { flex:1; min-width:0; font-size:13.5px; } .im-op .t div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .im-op .t small { color:var(--suave); }
+  .im-op button { width:40px; height:40px; border-radius:50%; background:#2b2b36; flex:none; display:grid; place-items:center; }
+  .im-no li, .im-ok li { font-size:13.5px; margin:3px 0; }
   /* Novedades: lo que cambió en la actualización */
   #dNovedades { width:min(480px, calc(100% - 24px)); max-height:min(82vh, 720px); padding:0; border:1px solid var(--borde); border-radius:20px;
     background:#1f1f27; color:var(--texto); }
@@ -702,6 +735,11 @@
   <div class="nv-cab"><h2 id="nvTitulo">✨ Novedades</h2><small id="nvSub"></small></div>
   <div id="nvCuerpo"></div>
   <button id="nvListo" type="button">¡Entendido!</button>
+</dialog>
+<dialog id="dImportar" aria-labelledby="imTitulo">
+  <div class="im-cab"><h2 id="imTitulo">📥 Importar una playlist</h2></div>
+  <div class="im-cuerpo" id="imCuerpo"></div>
+  <div class="im-pie"><button type="button" id="imCancelar">Cancelar</button><button type="button" id="imSeguir" class="principal">Importar</button></div>
 </dialog>
 <dialog id="dLista" aria-labelledby="dlTitulo">
   <form id="fLista" method="dialog">
@@ -1097,7 +1135,11 @@ function pintarMisListas(lista) {
   const nueva = document.createElement('button');
   nueva.className = 'chip grande play'; nueva.textContent = '＋ Nueva lista';
   nueva.onclick = async () => { const n = await pedirNombre('Nueva lista', '', 'Crear'); if (n) { crearLista(n); pintar(); } };
-  h.append(nueva);
+  const imp = document.createElement('button');
+  imp.className = 'chip grande'; imp.textContent = '📥 Importar playlist';
+  imp.title = 'Trae tus playlists de Spotify, YouTube Music, SoundCloud, Deezer o Apple Music';
+  imp.onclick = abrirImportar;
+  h.append(nueva, imp);
   lista.append(h);
   if (!estado.listas.length) {
     lista.insertAdjacentHTML('beforeend', '<div class="vacio">Aún no tienes listas.<br>Crea una para guardar tus canciones por género:<br>cumbia, salsa, baladas… 🎶</div>');
@@ -2337,7 +2379,7 @@ document.addEventListener('click', (e) => {
 
 // Teclado: Espacio = pausa, flechas = adelantar/atrasar, F = pantalla completa
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])') || $('#dOpinar').open || $('#dLista').open) return;
+  if (e.target.matches?.('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])') || $('#dOpinar').open || $('#dLista').open || $('#dImportar').open) return;
   if (e.code === 'Escape' && $('#panelComs').classList.contains('abierto')) { $('#comsCerrar').click(); return; }
   if (e.code === 'Escape' && llena) { salirLlena(); return; }
   if (e.code === 'Space') { e.preventDefault(); playPausa(); if (llena) mostrarCapa(); }
@@ -2647,6 +2689,173 @@ window.addEventListener('pywebviewready', async () => {
   setInterval(revisarActualizacion, 60 * 1000);
 });
 
+
+
+/* ---------- Importar playlists: Spotify, YouTube Music, SoundCloud, Deezer, Apple Music o una lista pegada ----------
+   Cada canción se compara por nombre + artista + duración: solo entra sola si es LA MISMA grabación;
+   las dudosas las elige el usuario (puede escucharlas) y las que no aparecen se avisan. */
+const imp = { id: '', datos: null, elegidas: new Map(), espera: 0 };
+function abrirImportar() {
+  clearTimeout(imp.espera);
+  Object.assign(imp, { id: '', datos: null, elegidas: new Map() });
+  $('#imTitulo').textContent = '📥 Importar una playlist';
+  $('#imCuerpo').innerHTML = `
+    <p class="ayuda">Pega el <b>enlace</b> de tu playlist. Tiene que ser <b>pública</b> o compartida por enlace: la app nunca entra a tu cuenta ni pide contraseñas.</p>
+    <div class="apps"><span>Spotify</span><span>YouTube Music</span><span>YouTube</span><span>SoundCloud</span><span>Deezer</span><span>Apple Music</span></div>
+    <label class="im-nombre">Enlace de la playlist (o una lista: «Artista - Canción» por línea)
+      <textarea id="imEntrada" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" spellcheck="false"></textarea></label>
+    <details><summary>¿Cómo copio el enlace?</summary><ul>
+      <li><b>Spotify:</b> en la playlist toca ⋯ → Compartir → Copiar enlace.</li>
+      <li><b>YouTube Music / YouTube:</b> en la playlist toca Compartir → Copiar enlace (la lista debe ser pública o «no listada»).</li>
+      <li><b>SoundCloud:</b> abre la playlist → Compartir → Copiar enlace.</li>
+      <li><b>Deezer y Apple Music:</b> en la playlist → Compartir → Copiar enlace.</li>
+      <li><b>Más de 100 canciones en Spotify:</b> Spotify solo muestra 100 sin entrar a tu cuenta. Puedes bajar tu lista como archivo en exportify.app y pegar aquí su contenido.</li>
+    </ul></details>
+    <p class="ayuda">Cada canción se compara por <b>nombre, artista y duración</b>. Si hay duda (otra versión, otra duración), tú eliges cuál es.</p>`;
+  $('#imSeguir').textContent = 'Importar'; $('#imSeguir').disabled = false; $('#imSeguir').onclick = empezarImportar;
+  const d = $('#dImportar');
+  if (!d.open) {
+    d.showModal();
+    if (MOVIL() && !(history.state && history.state.m === 'imp')) history.pushState({ m: 'imp' }, '');   // Atrás la cierra
+  }
+  setTimeout(() => $('#imEntrada')?.focus(), 50);
+}
+function cerrarImportar(luego) {
+  clearTimeout(imp.espera); imp.id = '';
+  if ($('#dImportar').open) $('#dImportar').close();
+  if (history.state && history.state.m === 'imp') {
+    if (luego) addEventListener('popstate', () => setTimeout(luego, 0), { once: true });
+    history.back();
+  } else if (luego) luego();
+}
+$('#imCancelar').onclick = () => cerrarImportar();
+$('#dImportar').addEventListener('cancel', (e) => { e.preventDefault(); cerrarImportar(); });
+async function empezarImportar() {
+  const entrada = $('#imEntrada').value.trim();
+  if (!entrada) { $('#imEntrada').focus(); return; }
+  $('#imSeguir').disabled = true;
+  $('#imCuerpo').innerHTML = '<p class="ayuda" id="imPaso">Leyendo la playlist…</p><div class="im-barra"><i id="imBarra"></i></div><p class="ayuda" id="imCuenta"></p>';
+  let r;
+  try { r = await (await fetch('/api/importar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entrada }) })).json(); } catch { r = { error: 'Sin conexión con el motor' }; }
+  if (r.error || !r.id) { errorImportar(r.error || 'No se pudo empezar'); return; }
+  imp.id = r.id;
+  vigilarImportar(r.id);
+}
+function errorImportar(msg) {
+  $('#imCuerpo').innerHTML = '<p class="im-aviso"></p>';
+  $('#imCuerpo .im-aviso').textContent = '⚠ ' + msg;
+  $('#imSeguir').textContent = 'Probar otro enlace'; $('#imSeguir').disabled = false; $('#imSeguir').onclick = abrirImportar;
+}
+async function vigilarImportar(id) {
+  if (imp.id !== id) return;
+  let t;
+  try { t = await (await fetch('/api/importar/' + id)).json(); } catch { t = null; }
+  if (imp.id !== id) return;
+  if (!t) { imp.espera = setTimeout(() => vigilarImportar(id), 1500); return; }
+  if (t.estado === 'error') { errorImportar(t.mensaje); return; }
+  if (t.estado === 'listo') { imp.datos = t; revisarImportacion(); return; }
+  if (t.estado === 'buscando') {
+    $('#imPaso').textContent = `Buscando las canciones de «${t.nombre}» en YouTube Music…`;
+    $('#imBarra').style.width = (t.total ? Math.round(100 * t.hechas / t.total) : 0) + '%';
+    $('#imCuenta').textContent = `${t.hechas} de ${t.total} canciones`;
+  }
+  imp.espera = setTimeout(() => vigilarImportar(id), 900);
+}
+const durTxt = (s) => s ? tiempo(s) : '¿?';
+function revisarImportacion() {
+  const d = imp.datos, res = d.resultados || [];
+  const seguras = res.filter((r) => r.estado === 'segura'), dudas = res.filter((r) => r.estado === 'dudosa'), nos = res.filter((r) => r.estado === 'no');
+  imp.elegidas = new Map();
+  // Si solo falta saber la duración (nombre y artista coinciden), la primera opción ya viene marcada; si no, el usuario elige
+  dudas.forEach((r, i) => { if (r.opciones[0] && r.opciones[0].motivo === 'no se sabe cuánto dura la original') imp.elegidas.set(i, r.opciones[0]); });
+  $('#imTitulo').textContent = '📋 Revisa antes de guardar';
+  const c = $('#imCuerpo');
+  c.innerHTML = '';
+  const nombre = document.createElement('label'); nombre.className = 'im-nombre';
+  nombre.textContent = 'Nombre de la lista';
+  const inp = document.createElement('input'); inp.id = 'imNombre'; inp.maxLength = 60; inp.value = d.nombre || 'Lista importada';
+  nombre.append(inp); c.append(nombre);
+  const resumen = document.createElement('div'); resumen.className = 'im-resumen';
+  resumen.innerHTML = `<span>✅ ${seguras.length} seguras</span><span>🟡 ${dudas.length} para revisar</span><span>❌ ${nos.length} no encontradas</span>`;
+  c.append(resumen);
+  if (d.aviso) { const a = document.createElement('p'); a.className = 'im-aviso'; a.textContent = d.aviso; c.append(a); }
+  if (dudas.length) {
+    const sec = document.createElement('div'); sec.className = 'im-sec';
+    sec.innerHTML = '<h3>🟡 Para revisar: elige la correcta (▶ para escucharla) o «Ninguna»</h3>';
+    dudas.forEach((r, i) => {
+      const box = document.createElement('div'); box.className = 'im-duda';
+      const o = document.createElement('div'); o.className = 'orig';
+      o.innerHTML = '<b></b> <span></span>';
+      o.querySelector('b').textContent = r.origen.titulo;
+      o.querySelector('span').textContent = `· ${r.origen.artista || 'sin artista'} · ${durTxt(r.origen.duracion)}`;
+      const m = document.createElement('div'); m.className = 'motivo'; m.textContent = 'Ojo: ' + r.motivo;
+      box.append(o, m);
+      const grupo = 'imd' + i;
+      r.opciones.forEach((op) => {
+        const fila = document.createElement('label'); fila.className = 'im-op';
+        fila.innerHTML = `<input type="radio" name="${grupo}"><img alt="" loading="lazy" referrerpolicy="no-referrer"><div class="t"><div></div><div><small></small></div></div><button type="button" aria-label="Escuchar">▶</button>`;
+        fila.querySelector('input').checked = imp.elegidas.get(i) === op;
+        fila.querySelector('input').onchange = () => { imp.elegidas.set(i, op); contarImportar(); };
+        if (op.miniatura) fila.querySelector('img').src = op.miniatura;
+        fila.querySelector('.t > div').textContent = op.titulo;
+        fila.querySelector('small').textContent = `${op.canal} · ${durTxt(op.duracion)}` + (op.motivo && op.motivo !== r.motivo ? ` · ${op.motivo}` : '');
+        fila.querySelector('button').onclick = (e) => { e.preventDefault(); tocarReco(limpiar(op)); toast('▶ ' + op.titulo); };
+        box.append(fila);
+      });
+      const ning = document.createElement('label'); ning.className = 'im-op';
+      ning.innerHTML = `<input type="radio" name="${grupo}"><div class="t"><div>Ninguna: no la agregues</div></div>`;
+      ning.querySelector('input').checked = !imp.elegidas.has(i);
+      ning.querySelector('input').onchange = () => { imp.elegidas.delete(i); contarImportar(); };
+      box.append(ning);
+      sec.append(box);
+    });
+    c.append(sec);
+  }
+  if (nos.length) {
+    const det = document.createElement('details'); det.className = 'im-no'; det.open = nos.length <= 8;
+    det.innerHTML = `<summary>❌ No encontradas (${nos.length}): búscalas a mano si quieres</summary><ul></ul>`;
+    nos.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.origen.titulo} · ${r.origen.artista || ''}`; det.querySelector('ul').append(li); });
+    c.append(det);
+  }
+  if (seguras.length) {
+    const det = document.createElement('details'); det.className = 'im-ok';
+    det.innerHTML = `<summary>✅ Seguras (${seguras.length}): mismo nombre, artista y duración</summary><ul></ul>`;
+    seguras.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.elegida.titulo} · ${r.elegida.canal} · ${durTxt(r.elegida.duracion)}`; det.querySelector('ul').append(li); });
+    c.append(det);
+  }
+  $('#imSeguir').disabled = false; $('#imSeguir').onclick = guardarImportacion;
+  contarImportar();
+  c.scrollTop = 0;
+}
+function cancionesImportadas() {
+  const res = imp.datos.resultados || [], dudas = res.filter((r) => r.estado === 'dudosa');
+  const fuera = [], vistas = new Set();
+  let k = 0;
+  for (const r of res) {   // en el mismo orden que la playlist original
+    let c = null;
+    if (r.estado === 'segura') c = r.elegida;
+    else if (r.estado === 'dudosa') { c = imp.elegidas.get(dudas.indexOf(r)) || null; k++; }
+    if (c && !vistas.has(c.id)) { vistas.add(c.id); fuera.push(limpiar(Object.assign({ en_vivo: false }, c))); }
+  }
+  return fuera;
+}
+function contarImportar() {
+  const n = cancionesImportadas().length;
+  $('#imSeguir').textContent = `Crear lista · ${n}`;
+  $('#imSeguir').title = `Crear la lista con ${n} ${n === 1 ? 'canción' : 'canciones'}`;
+  $('#imSeguir').disabled = !n;
+}
+function guardarImportacion() {
+  const canciones = cancionesImportadas();
+  if (!canciones.length) return;
+  const nombre = ($('#imNombre').value || '').trim() || 'Lista importada';
+  const l = crearLista(nombre);
+  l.canciones = canciones; guardar();
+  cerrarImportar(() => {
+    toast(`✅ Lista «${nombre}» creada con ${canciones.length} canciones`);
+    abrirLista(l.id);
+  });
+}
 
 /* ---------- Novedades: al abrir una versión nueva, un recuadro cuenta qué se agregó, cambió, arregló o quitó ---------- */
 const numVersion = (v) => String(v).split('.').map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
@@ -3221,6 +3430,7 @@ function montarMovil() {
     if (letraAbierta && m !== 'letra') alternarLetra();
     if (m !== 'eq') $('#panelEq').classList.remove('abierto');
     if (m !== 'coms') cerrarComentarios();
+    if (m !== 'imp' && $('#dImportar').open) { clearTimeout(imp.espera); imp.id = ''; $('#dImportar').close(); }
     if (!ENCIMA.includes(m)) repro.classList.remove('abierto');
     if (estado.tab === 'perfil' && m !== 'perfil' && !ENCIMA.includes(m)) salirPerfil();
     if (!m && estado.listaId) { estado.listaId = null; if (estado.tab === 'listas') pintar(); }

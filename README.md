@@ -15,7 +15,13 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ---
 
-## Novedades (versión 1.11)
+## Novedades (versión 1.12)
+
+- 📥 **Importar tus playlists** de **Spotify, YouTube Music, YouTube, SoundCloud, Deezer y Apple Music**: en *Listas* toca **📥 Importar playlist** y pega el enlace (la playlist debe ser pública o compartida por enlace; la app **nunca** entra a tu cuenta ni pide contraseñas). También puedes pegar una lista «Artista - Canción».
+- 🎯 **La misma canción, no otra con el mismo nombre**: cada canción se compara por **nombre, artista y duración**. Las seguras entran solas; si hay duda (otra versión, otra duración) tú eliges cuál es y puedes escucharla antes ▶; las que no aparecen se avisan.
+- 🎄 **El ícono de la app en el celular también se decora en cada fiesta**, igual que el logo de adentro.
+
+## Versión 1.11
 
 - 📶 **Calidad automática**: con datos el video empieza en baja calidad (carga rápido y gasta poco); con WiFi elige según tu velocidad. Si se traba, baja sola. El menú ⚙ de calidad ahora se desliza y no se sale del recuadro.
 - 👤 **Pestaña Canales** al buscar: todos los canales con ese nombre, con ♪ para artistas oficiales, ✓ para verificados y sus suscriptores.
@@ -101,7 +107,6 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 
 Esto está planeado para las próximas versiones:
 
-- 📥 **Importar tus playlists** de Spotify, YouTube Music, SoundCloud y otras.
 - 💬 **Botón "Opinar"**: mandar una idea o avisar de una falla desde la misma app.
 - 🎵 **Buscar tarareando**: encontrar una canción aunque no sepas el nombre.
 - 🔴 **Transmisiones en vivo en el celular**: hoy solo funcionan en la PC.
