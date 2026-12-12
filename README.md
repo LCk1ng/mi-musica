@@ -15,6 +15,12 @@ Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, d
 
 ---
 
+## Novedades (versión 1.13.1)
+
+- 💾 **Copia de seguridad**: en *Ajustes › Copia de seguridad* guarda tus favoritos, listas, racha, estadísticas, perfil y ajustes en un archivo. Al cambiar de celular (o en la PC) lo recuperas y no empiezas de cero. En el celular, además, Android hace una copia automática en tu cuenta de Google.
+- 🖥️ **PC como YouTube Music**: el video se abre al tocar la barra de abajo, con «A continuación» y la letra al costado.
+- 🛠️ Arreglado: en el celular, Atrás y la X de Ajustes ya funcionan después de elegir un color.
+
 ## Novedades (versión 1.13)
 
 - ⚙️ **Ajustes** (el círculo de arriba a la derecha): tu perfil arriba y debajo Apariencia, Letra, Descargas y Novedades.
@@ -85,13 +91,21 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 
 ![Pantalla completa en el celular](docs/capturas/cel-pantalla-completa.jpg)
 
+<p align="center"><img src="docs/capturas/cel-ajustes.jpg" width="250" alt="Ajustes"><br><b>Ajustes</b>: tu perfil, apariencia, calidad de audio, letra, descargas y copia de seguridad</p>
+
 ### En la PC
+
+Diseño al estilo de **YouTube Music**: menú a la izquierda, buscador arriba y el reproductor abajo.
 
 ![MusicaFV en la PC](docs/capturas/pc-principal.jpg)
 
-| Para ti (recomendados) | Letra sincronizada | Ecualizador |
+Al tocar la barra de abajo se abre el **video**, con **«A continuación»** y la **letra** al costado:
+
+![Reproduciendo en la PC](docs/capturas/pc-reproduciendo.jpg)
+
+| Letra sincronizada | Ecualizador | Ajustes |
 |---|---|---|
-| ![Para ti](docs/capturas/pc-para-ti.jpg) | ![Letra](docs/capturas/pc-letra.jpg) | ![Ecualizador](docs/capturas/pc-ecualizador.jpg) |
+| ![Letra](docs/capturas/pc-letra.jpg) | ![Ecualizador](docs/capturas/pc-ecualizador.jpg) | ![Ajustes](docs/capturas/pc-ajustes.jpg) |
 
 ## Qué hace
 
@@ -102,12 +116,15 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 - **Calidad del video a elegir**: desde 360p hasta 4K y 8K, si el video la tiene. Si se traba, baja sola.
 - **Pantalla completa tipo YouTube**: controles encima, ±10 segundos y menú de calidad.
 - **Recomendaciones** de videos parecidos y **reproducción automática** al terminar la cola.
-- **Letras sincronizadas** (de LRCLIB): la línea que se canta brilla y, si tocas una, salta a esa parte. Si no sale o no es la correcta, puedes buscarla a mano.
+- **Letras sincronizadas** (de LRCLIB o YouTube Music): la línea que se canta brilla, en estilo **karaoke**, y va sola al ritmo aunque sea el videoclip. Si tocas una, salta a esa parte. Si no sale o no es la correcta, puedes buscarla a mano.
+- **Calidad de audio** a elegir, una con WiFi y otra con datos (hasta **Máxima**, lo mejor que tiene YouTube), y **Volumen parejo** para que todas suenen igual de fuerte.
 - **Ecualizador** de 10 bandas con estilos: Reggaetón, Más bajos, Voces, Pop, Rock…
 - **Temporizador para dormir**: baja el volumen poco a poco y se apaga.
 - **Búsqueda por voz**: tocas el micrófono y dices el nombre de la canción.
 - **Descargas**: canciones (con carátula) y videos. Lo descargado suena sin internet.
-- **Listas** para guardar tus canciones por género, favoritos, cola de reproducción, aleatorio y repetir.
+- **Listas** para guardar tus canciones por género, favoritos, cola de reproducción, aleatorio y repetir. Puedes **importar tus playlists** de Spotify, YouTube Music, Deezer, Apple Music y otras.
+- **Ajustes** con **tu perfil** (nombre, apodo y foto), **tus estadísticas** y tu **racha**, 8 colores y 4 fondos para la app.
+- **Copia de seguridad**: guarda todo en un archivo y recupéralo en otro celular o en la PC, para no empezar de cero.
 - **Perfil de cada artista o canal** con sus videos más vistos.
 - La búsqueda y los recomendados **cargan más al bajar**.
 - **Se actualiza sola** cuando sale una versión nueva.
@@ -117,13 +134,15 @@ La app del celular ahora tiene su propio diseño, pensado para usarse con el ded
 - **Controles en la pantalla bloqueada y en la notificación**: pausa, adelantar, siguiente y anterior. Funcionan también con audífonos Bluetooth.
 - Sigue sonando con la pantalla apagada o mientras usas otra app.
 - Guía para que el ahorro de batería de tu marca (Honor, Xiaomi, Samsung…) no corte la música.
+- El ícono de la app se decora en cada fiesta.
+- Android también guarda una copia automática en tu cuenta de Google, por si cambias de celular.
 
 ## Lo que viene
 
 Esto está planeado para las próximas versiones:
 
 - 💬 **Botón "Opinar"**: mandar una idea o avisar de una falla desde la misma app.
-- 🎵 **Buscar tarareando**: encontrar una canción aunque no sepas el nombre.
+- 🎵 **Reconocer la canción que suena**: tocar un botón y que la app diga qué canción es, escuchándola por el micrófono.
 - 🔴 **Transmisiones en vivo en el celular**: hoy solo funcionan en la PC.
 - ✅ **Versión estable para Android**: cuando la beta esté bien probada, dejará de llamarse beta.
 - 🍎 Probar los instaladores de Mac y Linux en equipos reales.
@@ -213,7 +232,7 @@ El motor que lee YouTube (yt-dlp) también se actualiza solo, porque YouTube cam
 ## Privacidad
 
 - No hay cuentas ni registro, y no se recoge ningún dato tuyo.
-- Tus favoritos, tu cola y tus descargas se quedan en tu equipo.
+- Tus favoritos, listas, estadísticas, perfil y descargas se quedan en tu equipo. La copia de seguridad es un archivo que guardas tú donde quieras; en Android, la copia automática va a **tu propia** cuenta de Google (la maneja Android, no MusicaFV).
 - Las recomendaciones vienen de YouTube, sin iniciar sesión: no usan tu cuenta ni tu historial.
 - Solo se conecta a YouTube, a LRCLIB (letras), a SponsorBlock (partes sin música; solo se envía un pedazo del código del video) y a GitHub (actualizaciones).
 

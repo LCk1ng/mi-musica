@@ -83,11 +83,14 @@ class MainActivity : Activity() {
                 override fun onHideCustomView() = salirDePantallaCompleta()
 
                 // Elegir la foto del perfil desde la galeria
+                // (y el archivo de la copia de seguridad, en Ajustes > Copia de seguridad)
                 override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                     alElegirFoto?.onReceiveValue(null)
                     alElegirFoto = cb
-                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
-                    if (runCatching { startActivityForResult(Intent.createChooser(i, "Elige tu foto"), PEDIDO_FOTO) }.isFailure) {
+                    val foto = params.acceptTypes.any { it.startsWith("image") }
+                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = if (foto) "image/*" else "*/*" }
+                    val titulo = if (foto) "Elige tu foto" else "Elige el archivo de tu copia"
+                    if (runCatching { startActivityForResult(Intent.createChooser(i, titulo), PEDIDO_FOTO) }.isFailure) {
                         alElegirFoto = null
                         return false
                     }
@@ -198,8 +201,14 @@ class MainActivity : Activity() {
     }
 
     private fun atras() {
+        if (pantallaCompleta != null) { salirDePantallaCompleta(); return }
+        // Primero la pagina decide (por ejemplo, Ajustes vuelve a la lista o se cierra); si no tiene nada que cerrar, se usa el historial
+        if (!::web.isInitialized) { atrasHistorial(); return }
+        web.evaluateJavascript("(window.atrasApp && window.atrasApp()) ? 1 : 0") { r -> if (r != "1") atrasHistorial() }
+    }
+
+    private fun atrasHistorial() {
         when {
-            pantallaCompleta != null -> salirDePantallaCompleta()
             puedeVolver() -> web.goBack()
             else -> moveTaskToBack(true)   // la musica sigue sonando
         }
@@ -257,6 +266,32 @@ class MainActivity : Activity() {
         @JavascriptInterface fun colorFondo(color: String) {
             val c = runCatching { Color.parseColor(color) }.getOrNull() ?: return
             runOnUiThread { raiz.setBackgroundColor(c); if (::web.isInitialized) web.setBackgroundColor(c) }
+        }
+
+        /** Copia de seguridad: se guarda en Descargas/MusicaFV/Copias y se abre "Compartir" (WhatsApp, Drive, correo...). */
+        @JavascriptInterface fun guardarCopia(texto: String, nombre: String): Boolean {
+            if (!Regex("MusicaFV-copia-[0-9-]{10}\\.json").matches(nombre)) return false
+            val enDescargas = runCatching {
+                val dir = java.io.File(carpetaDescargas(), "Copias").apply { mkdirs() }
+                java.io.File(dir, nombre).writeText(texto)
+            }.isSuccess
+            val paraEnviar = runCatching {
+                val dir = java.io.File(cacheDir, "copias").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                java.io.File(dir, nombre).apply { writeText(texto) }
+            }.getOrNull()
+            if (paraEnviar != null) runOnUiThread {
+                runCatching {
+                    val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.archivos", paraEnviar)
+                    val enviar = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "Mi copia de MusicaFV")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(enviar, "Guarda o envía tu copia"))
+                }
+            }
+            return enDescargas || paraEnviar != null
         }
 
         @JavascriptInterface fun version(): String =

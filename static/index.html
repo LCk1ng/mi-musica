@@ -251,6 +251,9 @@
   html.pc header { height:64px; padding:0 20px 0 0; gap:16px; border-bottom:0; }
   html.pc .logo { width:240px; padding-left:24px; flex:none; font-size:18px; }
   html.pc .logo img { width:30px; height:30px; }
+  /* El gorro de las fiestas va sobre el ícono (el logo tiene margen a la izquierda en la PC) */
+  html.pc .logo .adorno { left:17px; top:-12px; width:27px; height:27px; }
+  html.pc .logo .adorno.emoji { left:auto; margin-left:22px; width:auto; height:auto; }
   html.pc form { max-width:620px; margin-right:auto; }
   html.pc form .lupa { position:absolute; left:15px; top:50%; transform:translateY(-50%); display:flex; color:var(--suave); pointer-events:none; z-index:1; }
   html.pc input[type=search] { height:42px; padding:0 52px 0 48px; border-radius:10px; background:var(--capa); border:1px solid var(--linea); }
@@ -260,8 +263,39 @@
   html.pc .btn-buscar { display:none; }
   html.pc #bYo { margin-left:4px; }
 
-  html.pc .cuerpo { grid-template-columns:minmax(0, 1fr) minmax(360px, 40%); }
-  html.pc .cuerpo.sin-video { grid-template-columns:minmax(0, 1fr); }
+  /* Como YouTube Music: la lista ocupa todo; el video se abre al tocar la barra de abajo ("Reproduciendo") */
+  html.pc .cuerpo, html.pc .cuerpo.sin-video { position:relative; grid-template-columns:minmax(0, 1fr); }
+  html.pc .escenario, html.pc .cuerpo.sin-video .escenario { display:flex; position:absolute; top:0; bottom:0; left:0; right:min(420px, 34%); z-index:5;
+    margin:6px 20px 16px 28px; visibility:hidden; opacity:0; transform:translateY(28px);
+    transition:opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; }
+  html.pc #pcSigue { position:absolute; top:0; bottom:0; right:0; width:min(420px, 34%); z-index:5; display:flex; flex-direction:column;
+    padding:6px 20px 16px 0; visibility:hidden; opacity:0; transform:translateY(28px);
+    transition:opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; }
+  html.pc.repro .escenario, html.pc.repro #pcSigue { visibility:visible; opacity:1; transform:none; transition:opacity .2s ease, transform .28s cubic-bezier(.2,.8,.2,1); }
+  html.pc.repro .izq { visibility:hidden; }
+  html.pc .escenario:fullscreen { visibility:visible; opacity:1; transform:none; }
+  #pcSigue { display:none; }
+  html.pc #pcSigue .pestanas { display:flex; border-bottom:1px solid var(--linea); margin-bottom:8px; flex:none; }
+  html.pc #pcSigue .pestanas button { flex:1; height:48px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--suave);
+    border-bottom:2px solid transparent; margin-bottom:-1px; }
+  html.pc #pcSigue .pestanas button:hover { color:var(--texto); }
+  html.pc #pcSigue .pestanas button.activo { color:var(--texto); border-bottom-color:var(--texto); }
+  html.pc #pcSigueLista { flex:1; overflow-y:auto; min-height:0; }
+  html.pc #pcSigue .de { font-size:13px; color:var(--suave); padding:4px 10px 10px; }
+  html.pc #pcSigue .s-fila { display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px; border-radius:8px; text-align:left; }
+  html.pc #pcSigue .s-fila:hover { background:var(--capa); }
+  html.pc #pcSigue .s-fila.ahora { background:var(--capa2); }
+  html.pc #pcSigue .s-fila img { width:44px; height:44px; border-radius:6px; object-fit:cover; flex:none; background:#333; }
+  html.pc #pcSigue .s-fila .t { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.pc #pcSigue .s-fila.ahora .t { color:var(--acento); }
+  html.pc #pcSigue .s-fila .a { font-size:12.5px; color:var(--suave); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  html.pc #pcSigue .s-fila .d { font-size:12.5px; color:var(--suave); margin-left:auto; flex:none; font-variant-numeric:tabular-nums; }
+  html.pc #pcSigue .s-fila > div { min-width:0; flex:1; }
+  html.pc #pcSigue .vacio { padding:30px 10px; }
+  html.pc footer { cursor:pointer; }
+  html.pc footer button, html.pc footer input { cursor:pointer; }
+  html.pc #pcAbrir svg { transition:transform .25s; transform:rotate(180deg); }
+  html.pc.repro #pcAbrir svg { transform:none; }
   html.pc .izq { display:grid; grid-template-columns:240px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); border-right:0; }
   html.pc nav { flex-direction:column; gap:2px; padding:4px 12px 12px; overflow-y:auto; border-right:1px solid var(--linea); }
   html.pc nav button { display:flex; align-items:center; gap:18px; min-height:48px; padding:0 14px; border-radius:10px; background:none;
@@ -288,7 +322,7 @@
   html.pc .chip:hover { background:var(--capa2); }
   html.pc .chip.activo { background:var(--texto); color:var(--fondo); font-weight:600; }
 
-  html.pc .escenario { margin:4px 16px 14px 0; border-radius:14px; overflow:hidden; }
+  html.pc .escenario { border-radius:14px; overflow:hidden; }
   html.pc .escenario:fullscreen { margin:0; border-radius:0; }
 
   html.pc footer { position:relative; height:76px; padding:0 18px; gap:16px; background:var(--hondo); border-top:0;
@@ -332,6 +366,7 @@
   html.pc ::-webkit-scrollbar-track { background:none; }
   @media (max-width: 1180px) {
     html.pc .logo { width:auto; padding-left:20px; }
+    html.pc .logo .adorno { left:13px; }
     html.pc .izq { grid-template-columns:80px minmax(0, 1fr); }
     html.pc nav { padding:4px 6px 12px; }
     html.pc nav button { flex-direction:column; justify-content:center; gap:5px; min-height:66px; padding:0; font-size:11px; font-weight:500; text-align:center; }
@@ -340,8 +375,8 @@
     html.pc .modo span { display:none; } html.pc .modo { padding:0 10px; }
   }
   @media (max-width: 860px) {
-    html.pc .cuerpo { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(200px, 38vh) minmax(0, 1fr); }
-    html.pc .escenario { margin:0 12px 8px; }
+    html.pc .escenario, html.pc .cuerpo.sin-video .escenario { right:0; margin:6px 12px 12px; }
+    html.pc #pcSigue { display:none; }
     html.pc .pc-tiempo, html.pc #volumen, html.pc .pc-vol { display:none; }
   }
 
@@ -754,6 +789,7 @@
   .yo-x { width:44px; height:44px; border-radius:50%; background:var(--borde); display:grid; place-items:center; flex:none; }
   .yo-x:hover { background:#3a3a48; }
   .yo-x:focus:not(:focus-visible) { outline:none; }
+  .yo-x[hidden] { display:none; }   /* en la lista principal de Ajustes no hay flecha de regresar */
   .yo-scroll:focus { outline:none; }
   .yo-scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; padding:4px 16px 28px; display:flex; flex-direction:column; gap:14px; user-select:none; }
   .yo-card { background:var(--panel); border-radius:20px; padding:16px; }
@@ -863,6 +899,12 @@
   .yo-campo input:focus { outline:2px solid var(--t1); border-color:transparent; }
   .yo-guardar { min-height:50px; border-radius:999px; background:var(--degradado); color:#fff; font-weight:700; font-size:16px; }
   /* ---------- Ajustes (lista como en la foto) ---------- */
+  .yo-lista { margin:10px 0 14px; padding:0; list-style:none; display:grid; gap:6px; font-size:14.5px; }
+  .yo-boton { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:50px; border-radius:14px; background:var(--degradado); color:#fff; font-weight:700; font-size:15.5px; }
+  .yo-boton.sec { background:var(--borde); color:var(--texto); }
+  .yo-confirma { margin-top:14px; padding:14px; border-radius:16px; background:var(--hondo); border:1px solid var(--borde); }
+  .yo-botones { display:flex; gap:10px; margin-top:12px; }
+  .yo-botones .yo-boton { flex:1; }
   .yo-grupo { background:var(--panel); border-radius:20px; padding:4px 0; }
   .yo-aj { display:flex; align-items:center; gap:16px; width:100%; min-height:62px; padding:0 18px; text-align:left; color:inherit; }
   .yo-aj + .yo-aj { box-shadow:inset 0 1px 0 var(--borde); }
@@ -3975,23 +4017,33 @@ pintarAvatar($('#bYo'));
 
 // --- La pantalla ---
 const yo = { pagina: 'inicio', todo: false, masCanciones: false, borrar: 0 };
-const TITULOS_YO = { inicio: 'Ajustes', perfil: 'Tu perfil', apariencia: 'Apariencia', audio: 'Calidad de audio', letra: 'Letra', descargas: 'Descargas' };
+const TITULOS_YO = { copia: 'Copia de seguridad', inicio: 'Ajustes', perfil: 'Tu perfil', apariencia: 'Apariencia', audio: 'Calidad de audio', letra: 'Letra', descargas: 'Descargas' };
 // Celular: cada página es un paso del historial ({m:'yo', p: página, n: cuántos pasos hay}) para que Atrás funcione
+// En la app de Android, Atrás y la X de Ajustes no usan el historial del navegador (en el WebView a veces no respondían):
+// Android le pregunta a la página con atrasApp() y la página cierra lo que corresponde.
+const yoHist = () => MOVIL() && !APP_ANDROID;
+window.atrasApp = function () {
+  if (!$('#dYo').open) return false;
+  if ($('#yoEditar').classList.contains('abierto')) cerrarEditor();
+  else if (yo.pagina !== 'inicio') volverYo();
+  else cerrarYo();
+  return true;
+};
 function abrirYo(pagina = 'inicio') {
   yo.pagina = typeof pagina === 'string' ? pagina : 'inicio'; yo.masCanciones = false;
   pintarYo();
   if (!$('#dYo').open) $('#dYo').showModal();
   $('#yoCuerpo').scrollTop = 0; $('#yoCuerpo').focus({ preventScroll: true });
-  if (MOVIL() && !(history.state && history.state.m === 'yo')) history.pushState({ m: 'yo', p: yo.pagina, n: 1 }, '');
+  if (yoHist() && !(history.state && history.state.m === 'yo')) history.pushState({ m: 'yo', p: yo.pagina, n: 1 }, '');
 }
 function irYo(p) {
   yo.pagina = p; yo.masCanciones = false;
-  if (MOVIL()) history.pushState({ m: 'yo', p, n: ((history.state && history.state.n) || 1) + 1 }, '');
+  if (yoHist()) history.pushState({ m: 'yo', p, n: ((history.state && history.state.n) || 1) + 1 }, '');
   pintarYo(); $('#yoCuerpo').scrollTop = 0;
 }
 function volverYo() {
-  if (MOVIL() && history.state && history.state.m === 'yo') history.back();
-  else { yo.pagina = 'inicio'; pintarYo(); }
+  if (yoHist() && history.state && history.state.m === 'yo') history.back();
+  else { yo.pagina = 'inicio'; pintarYo(); $('#yoCuerpo').scrollTop = 0; }
 }
 function alVolverYo() {   // el historial cambió (botón Atrás del celular)
   const st = history.state;
@@ -3999,7 +4051,7 @@ function alVolverYo() {   // el historial cambió (botón Atrás del celular)
 }
 function cerrarYo(luego) {
   const st = history.state;
-  if (MOVIL() && st && (st.m === 'yo' || st.m === 'yoEd')) {
+  if (yoHist() && st && (st.m === 'yo' || st.m === 'yoEd')) {
     if (luego) addEventListener('popstate', () => setTimeout(luego, 0), { once: true });
     history.go(-(st.n || 1));
   } else { $('#dYo').close(); $('#yoEditar').classList.remove('abierto'); if (luego) luego(); }
@@ -4009,8 +4061,8 @@ $('#yoCerrar').onclick = () => cerrarYo();
 $('#yoAtras').onclick = volverYo;
 $('#dYo').addEventListener('cancel', (e) => {   // Esc
   if ($('#yoEditar').classList.contains('abierto')) { e.preventDefault(); cerrarEditor(); }
-  else if (yo.pagina !== 'inicio' && !MOVIL()) { e.preventDefault(); volverYo(); }
-  else if (MOVIL()) { e.preventDefault(); cerrarYo(); }
+  else if (yo.pagina !== 'inicio' && !yoHist()) { e.preventDefault(); volverYo(); }
+  else if (yoHist()) { e.preventDefault(); cerrarYo(); }
 });
 $('#dYo').addEventListener('click', (e) => { if (e.target === $('#dYo') && !MOVIL()) cerrarYo(); });   // clic afuera (PC)
 setInterval(() => { if ($('#dYo').open && yo.pagina === 'perfil' && !$('#yoEditar').classList.contains('abierto')) pintarAhoraYo(); }, 2000);
@@ -4018,7 +4070,7 @@ setInterval(() => { if ($('#dYo').open && yo.pagina === 'perfil' && !$('#yoEdita
 function pintarYo() {
   $('#yoTitulo').textContent = TITULOS_YO[yo.pagina] || 'Ajustes';
   $('#yoAtras').hidden = yo.pagina === 'inicio';
-  const p = { inicio: pintarAjustes, perfil: pintarPerfilYo, apariencia: pintarApariencia, audio: pintarAjusteAudio, letra: pintarAjusteLetra, descargas: pintarAjusteDescargas }[yo.pagina] || pintarAjustes;
+  const p = { copia: pintarCopia, inicio: pintarAjustes, perfil: pintarPerfilYo, apariencia: pintarApariencia, audio: pintarAjusteAudio, letra: pintarAjusteLetra, descargas: pintarAjusteDescargas }[yo.pagina] || pintarAjustes;
   p();
 }
 
@@ -4031,6 +4083,7 @@ const ICO_AJ = {
   actualizar: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/>',
   audio: '<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/>',
+  copia: '<path d="M12 3a8 8 0 0 1 7.5 5.2"/><path d="M20 4v4.5h-4.5"/><path d="M12 21a8 8 0 0 1-7.5-5.2"/><path d="M4 20v-4.5h4.5"/><path d="M12 8v5l3 2"/>',
 };
 const icoAj = (n, color) => `<svg class="yo-ico" style="color:${color}" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_AJ[n]}</svg>`;
 const FLECHA_AJ = '<svg class="fl" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -4054,6 +4107,7 @@ function pintarAjustes() {
       ${filaAjuste('descargas', 'descargas', '#4ade80', 'Descargas', etiquetaCalidad2('audio', cd.audio, true) + ' · ' + cd.video + 'p')}
     </div>
     <div class="yo-grupo">
+      ${filaAjuste('copia', 'copia', '#34d399', 'Copia de seguridad', ultimaCopiaTexto())}
       ${filaAjuste('novedades', 'novedades', '#fbbf24', 'Novedades', '')}
       ${APP_ANDROID ? filaAjuste('actualizar', 'actualizar', '#60a5fa', 'Buscar actualización', '') : ''}
       <div class="yo-aj info">${icoAj('info', '#9d9aab')}<span class="tx">MusicaFV <small>Música sin anuncios</small></span><span class="val">${escHtml(version)}</span></div>
@@ -4094,6 +4148,96 @@ function pintarApariencia() {
       <div class="m-barra"><i></i></div><div class="m-chips"><span class="on">Videos</span><span>Canciones</span><span>Canales</span></div></div>`;
   $('#yoCuerpo').querySelectorAll('[data-tema]').forEach((b) => b.onclick = () => { guardarTema({ color: b.dataset.tema }); const y = $('#yoCuerpo').scrollTop; pintarYo(); $('#yoCuerpo').scrollTop = y; });
   alElegirYo($('#yoCuerpo'), (op, v) => guardarTema({ [op]: v }));
+}
+
+/* ---- Copia de seguridad: pasar todo a otro celular o a la PC (favoritos, listas, racha, perfil, ajustes) ---- */
+const COPIA_NO = ['guiaBateria', 'desde', 'ultimaCopia'];   // cosas de este aparato que no se pasan
+function ultimaCopiaTexto() {
+  const f = Number(localStorage.getItem('ultimaCopia')) || 0;
+  if (!f) return 'Nunca';
+  const dias = Math.floor((Date.now() - f) / 86400000);
+  return dias <= 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`;
+}
+function armarCopia() {
+  const datos = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!COPIA_NO.includes(k)) datos[k] = localStorage.getItem(k); }
+  return { app: 'MusicaFV', tipo: 'copia', version: 1, fecha: new Date().toISOString(), datos };
+}
+function resumenCopia(datos) {
+  const leer = (k, d) => { try { return JSON.parse(datos[k] || '') || d; } catch { return d; } };
+  const fav = leer('favoritos', []).length, listas = leer('listas', []).length, esc = leer('escuchas', {}), perfil = leer('perfilUsuario', {});
+  const canciones = Object.keys(esc.c || {}).length, dias = Object.keys(esc.d || {}).length;
+  const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  return [perfil.nombre ? `👤 ${perfil.nombre}` : '', `♥ ${pl(fav, 'favorita', 'favoritas')}`, `🎶 ${pl(listas, 'lista', 'listas')}`,
+    `📊 ${pl(canciones, 'canción escuchada', 'canciones escuchadas')} en ${pl(dias, 'día', 'días')}`, (esc.rec && esc.rec.n) ? `🔥 Racha más larga: ${esc.rec.n} ${esc.rec.n === 1 ? 'día' : 'días'}` : ''].filter(Boolean);
+}
+let copiaPendiente = null;
+function pintarCopia() {
+  const r = resumenCopia(armarCopia().datos);
+  $('#yoCuerpo').innerHTML = `
+    <div class="yo-card"><h3>💾 Guarda todo lo tuyo</h3>
+      <p class="nota">Si cambias de celular, reinstalas la app o quieres tenerlo también en la PC, no empiezas de cero. La copia guarda:</p>
+      <ul class="yo-lista">${r.map((x) => `<li>${escHtml(x)}</li>`).join('')}<li>🎨 Tu perfil, colores, ecualizador y ajustes</li></ul>
+      <button type="button" class="yo-boton" id="copiaGuardar">💾 Guardar mi copia</button>
+      <p class="nota" style="margin-top:10px">${APP_ANDROID
+        ? 'Se guarda en <b>Descargas › MusicaFV › Copias</b> y luego puedes enviarla a WhatsApp, Google Drive o tu correo.'
+        : 'Se guarda en la carpeta <b>Documentos › MusicaFV</b>.'} Las canciones descargadas no van dentro (pesan mucho).</p>
+      <p class="nota">Última copia: <b>${ultimaCopiaTexto()}</b></p></div>
+    <div class="yo-card"><h3>📂 Recuperar mi copia</h3>
+      <p class="nota">En el celular nuevo (o en la PC) instala MusicaFV, entra aquí y elige el archivo de tu copia.</p>
+      <button type="button" class="yo-boton sec" id="copiaElegir">📂 Elegir el archivo de mi copia</button>
+      <input type="file" id="copiaArchivo" accept=".json,application/json,text/plain,*/*" hidden>
+      <div id="copiaConfirmar"></div></div>
+    ${APP_ANDROID ? `<div class="yo-card"><h3>☁️ Copia automática de Google</h3>
+      <p class="nota">Además, Android guarda solo una copia en tu cuenta de Google (si la tienes activada en <b>Ajustes del celular › Google › Copia de seguridad</b>). Al configurar un celular nuevo con tu misma cuenta, puede devolverla. Por si acaso, guarda también tu propia copia.</p></div>` : ''}`;
+  $('#copiaGuardar').onclick = guardarCopia;
+  $('#copiaElegir').onclick = () => $('#copiaArchivo').click();
+  $('#copiaArchivo').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    let c = null;
+    try { c = JSON.parse(await f.text()); } catch {}
+    if (!c || c.app !== 'MusicaFV' || c.tipo !== 'copia' || typeof c.datos !== 'object') { toast('⚠️ Ese archivo no es una copia de MusicaFV'); return; }
+    copiaPendiente = c;
+    const fecha = new Date(c.fecha).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#copiaConfirmar').innerHTML = `<div class="yo-confirma"><b>Copia del ${escHtml(fecha)}</b>
+      <ul class="yo-lista">${resumenCopia(c.datos).map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>
+      <p class="nota">Lo que tienes ahora en este aparato se reemplaza por lo de la copia.</p>
+      <div class="yo-botones"><button type="button" class="yo-boton sec" id="copiaNo">Cancelar</button><button type="button" class="yo-boton" id="copiaSi">Recuperar</button></div></div>`;
+    $('#copiaNo').onclick = () => { copiaPendiente = null; $('#copiaConfirmar').innerHTML = ''; };
+    $('#copiaSi').onclick = recuperarCopia;
+    $('#copiaConfirmar').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+}
+async function guardarCopia() {
+  const c = armarCopia(), txt = JSON.stringify(c), hoy = new Date().toISOString().slice(0, 10);
+  const nombre = `MusicaFV-copia-${hoy}.json`;
+  let ok = false;
+  if (APP_ANDROID && window.MusicaFVApp.guardarCopia) {
+    try { ok = !!MusicaFVApp.guardarCopia(txt, nombre); } catch {}
+  } else {
+    try {
+      const r = await fetch('/api/copia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, texto: txt }) });
+      ok = r.ok && (await r.json()).ok;
+    } catch {}
+  }
+  if (ok) { localStorage.setItem('ultimaCopia', String(Date.now())); toast('✓ Copia guardada'); if (yo.pagina === 'copia') pintarYo(); }
+  else toast('⚠️ No se pudo guardar la copia');
+}
+function recuperarCopia() {
+  const c = copiaPendiente;
+  if (!c) return;
+  const guardar = Object.entries(c.datos).filter(([k, v]) => typeof v === 'string' && !COPIA_NO.includes(k));
+  const mantener = Object.fromEntries(COPIA_NO.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null));
+  localStorage.clear();
+  for (const [k, v] of Object.entries(mantener)) localStorage.setItem(k, v);
+  for (const [k, v] of guardar) { try { localStorage.setItem(k, v); } catch {} }
+  localStorage.setItem('novedadesVistas', localStorage.getItem('novedadesVistas') || '0');
+  // Hasta que la app se abra de nuevo, nada de lo que estaba en memoria (racha, cola...) pisa lo recuperado
+  try { activo && activo.pause(); } catch {}
+  Storage.prototype.setItem = function () {};
+  toast('✓ Copia recuperada. Abriendo de nuevo…');
+  setTimeout(() => location.reload(), 900);
 }
 
 /* ---- Calidad de audio (como Ajustes > Música > Audio de Apple Music) ---- */
@@ -4306,10 +4450,10 @@ function abrirEditor() {
   $('#yoNombre').value = perfilYo.nombre || ''; $('#yoApodo').value = perfilYo.apodo || '';
   pintarEditor();
   $('#yoEditar').classList.add('abierto');
-  if (MOVIL()) history.pushState({ m: 'yoEd', n: ((history.state && history.state.n) || 1) + 1 }, '');
+  if (yoHist()) history.pushState({ m: 'yoEd', n: ((history.state && history.state.n) || 1) + 1 }, '');
 }
 function cerrarEditor() {
-  if (MOVIL() && history.state && history.state.m === 'yoEd') history.back();
+  if (yoHist() && history.state && history.state.m === 'yoEd') history.back();
   else $('#yoEditar').classList.remove('abierto');
 }
 function pintarEditor() {
@@ -4656,7 +4800,7 @@ function montarPC() {
   for (const b of der.querySelectorAll('button')) if (b.title && !b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title);
   const vol = $('#volumen'), parlante = vol.previousElementSibling;
   parlante.className = 'pc-vol'; parlante.setAttribute('aria-hidden', 'true');
-  const tiempo = document.createElement('span'); tiempo.className = 'pc-tiempo'; $('.controles').append(tiempo);
+  const reloj = document.createElement('span'); reloj.className = 'pc-tiempo'; $('.controles').append(reloj);
 
   // Corazón al lado de lo que suena
   const fav = document.createElement('button');
@@ -4678,13 +4822,56 @@ function montarPC() {
   const pintarBarras = () => {
     for (const r of [prog, vol]) { const m = Number(r.max) || 0; r.style.setProperty('--pct', (m ? (Number(r.value) - Number(r.min || 0)) / (m - Number(r.min || 0)) * 100 : 0) + '%'); }
     const txt = $('#tTotal').textContent === '0:00' ? '' : `${$('#tActual').textContent} / ${$('#tTotal').textContent}`;
-    if (tiempo.textContent !== txt) tiempo.textContent = txt;
+    if (reloj.textContent !== txt) reloj.textContent = txt;
     const v = Number(vol.value) === 0 ? 'silencio' : 'volumen';
     if (parlante.dataset.ic !== v) { parlante.dataset.ic = v; parlante.innerHTML = icono(v, 20); }
   };
   prog.addEventListener('input', pintarBarras); vol.addEventListener('input', pintarBarras);
   setInterval(pintarBarras, 250);
   pintarBarras();
+
+  // "Reproduciendo" como YouTube Music: se abre al tocar la barra de abajo (video grande + "A continuación")
+  const sigue = document.createElement('aside');
+  sigue.id = 'pcSigue'; sigue.setAttribute('aria-label', 'A continuación');
+  sigue.innerHTML = '<div class="pestanas"><button type="button" class="activo" id="pcTabSigue">A continuación</button><button type="button" id="pcTabLetra">Letra</button></div><div id="pcSigueLista"></div>';
+  $('#cuerpo').append(sigue);
+  const abrir = document.createElement('button');
+  abrir.id = 'pcAbrir'; abrir.className = 'ico'; abrir.innerHTML = icono('abajo', 22);
+  der.append(abrir);
+  const html = document.documentElement;
+  const pintarAbrir = () => { const si = html.classList.contains('repro'); abrir.title = si ? 'Cerrar el reproductor' : 'Abrir el reproductor (ver el video)'; abrir.setAttribute('aria-label', abrir.title); abrir.setAttribute('aria-expanded', si); };
+  const ponerRepro = (si) => { html.classList.toggle('repro', si); pintarAbrir(); if (si) pintarSigue(); };
+  const pintarSigue = () => {
+    const caja = $('#pcSigueLista'), cola = estado.cola || [];
+    $('#pcTabLetra').classList.toggle('activo', letraAbierta); $('#pcTabSigue').classList.toggle('activo', !letraAbierta);
+    if (!html.classList.contains('repro')) return;
+    if (!cola.length) { caja.innerHTML = '<div class="vacio">Aquí verás las canciones que siguen.<br>Elige una canción para empezar.</div>'; return; }
+    caja.innerHTML = '<div class="de">Lo que suena y lo que sigue</div>';
+    cola.forEach((c, i) => {
+      if (i < estado.pos) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 's-fila' + (i === estado.pos ? ' ahora' : '');
+      b.innerHTML = `<img alt="" loading="lazy"><div><div class="t"></div><div class="a"></div></div><span class="d"></span>`;
+      b.querySelector('img').src = c.miniatura || `https://i.ytimg.com/vi/${c.id}/hqdefault.jpg`;
+      b.querySelector('.t').textContent = c.titulo; b.querySelector('.a').textContent = c.canal || '';
+      b.querySelector('.d').textContent = c.en_vivo ? 'EN VIVO' : c.duracion ? tiempo(c.duracion) : '';
+      b.onclick = () => { if (i !== estado.pos) reproducir(i); };
+      caja.append(b);
+    });
+  };
+  abrir.onclick = (e) => { e.stopPropagation(); ponerRepro(!html.classList.contains('repro')); };
+  $('footer').addEventListener('click', (e) => { if (!e.target.closest('button, input, a') && actual()) ponerRepro(!html.classList.contains('repro')); });
+  $('#pcTabSigue').onclick = () => { if (letraAbierta) alternarLetra(); };
+  $('#pcTabLetra').onclick = () => { if (!letraAbierta) alternarLetra(); };
+  new MutationObserver(() => { if ($('#panelLetra').classList.contains('abierto')) ponerRepro(true); else pintarSigue(); })
+    .observe($('#panelLetra'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(pintarSigue).observe($('#tituloAhora'), { childList: true, characterData: true, subtree: true });
+  $('nav').addEventListener('click', () => ponerRepro(false));
+  $('#formBuscar').addEventListener('submit', () => ponerRepro(false));
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && html.classList.contains('repro') && !document.fullscreenElement && !document.querySelector('dialog[open]')) ponerRepro(false);
+  });
+  pintarAbrir(); pintarSigue();
 }
 
 if (document.documentElement.classList.contains('movil')) montarMovil();

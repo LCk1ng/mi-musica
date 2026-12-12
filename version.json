@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
-  "android": "v1.13.0-beta",
-  "notas": "Nuevo: diseño de PC al estilo YouTube Music, la letra va sola al ritmo exacto (también con el videoclip), calidad de audio como Apple Music, Ajustes con tu perfil y estadísticas, colores de la app y calidad al descargar."
+  "version": "1.13.1",
+  "android": "v1.13.1-beta",
+  "notas": "Nuevo: copia de seguridad para no perder favoritos, listas y racha al cambiar de celular; reproductor de PC como YouTube Music. Arreglado: Atrás y la X en Ajustes del celular."
 }

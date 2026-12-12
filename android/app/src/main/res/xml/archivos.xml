@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Unica carpeta que la app comparte con el instalador de Android: la APK nueva descargada -->
+<!-- Carpetas que la app comparte: la APK nueva (para el instalador) y la copia de seguridad (para enviarla) -->
 <paths>
     <cache-path name="actualizacion" path="actualizacion/" />
+    <cache-path name="copias" path="copias/" />
 </paths>

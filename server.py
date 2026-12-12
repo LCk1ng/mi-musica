@@ -1498,6 +1498,27 @@ def borrar_descarga():
     return jsonify({"ok": True})
 
 
+@app.post("/api/copia")
+def guardar_copia():
+    """Copia de seguridad (favoritos, listas, racha...): se guarda en Documentos/MusicaFV y se abre la carpeta."""
+    d = request.get_json(silent=True) or {}
+    texto, nombre = d.get("texto", ""), d.get("nombre", "")
+    if ANDROID or not texto or len(texto) > 40_000_000 or not re.fullmatch(r"MusicaFV-copia-[0-9-]{10}\.json", nombre):
+        return jsonify({"ok": False}), 400
+    carpeta = Path(os.environ.get("MUSICAFV_COPIAS") or Path.home() / "Documents" / "MusicaFV")
+    carpeta.mkdir(parents=True, exist_ok=True)
+    destino = carpeta / nombre
+    destino.write_text(texto, encoding="utf-8")
+    try:
+        if os.name == "nt":
+            subprocess.Popen(["explorer", "/select,", str(destino)])
+        else:
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(carpeta)])
+    except Exception:
+        pass
+    return jsonify({"ok": True, "ruta": str(destino)})
+
+
 @app.post("/api/abrir-carpeta")
 def abrir_carpeta():
     tipo = (request.get_json(silent=True) or {}).get("tipo", "audio")

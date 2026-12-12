@@ -1,4 +1,18 @@
 {
+  "1.13.1": {
+    "fecha": "2026-12-12",
+    "nuevo": [
+      "Copia de seguridad (Ajustes › Copia de seguridad): guarda tus favoritos, listas, racha, estadísticas, perfil y ajustes en un archivo. Si cambias de celular, reinstalas la app o quieres tenerlo en la PC, lo recuperas y no empiezas de cero. En el celular puedes enviarla a WhatsApp, Google Drive o tu correo.",
+      "Copia automática de Google en el celular: Android guarda solo tus datos en tu cuenta de Google y puede devolverlos al configurar un celular nuevo.",
+      "PC como YouTube Music: el video ya no sale al lado de la búsqueda. Toca la barra de abajo (o la flecha ⌃) y se abre el reproductor con el video grande, «A continuación» y la letra. Esc o la flecha lo cierran."
+    ],
+    "cambiado": [],
+    "arreglado": [
+      "Celular: en Ajustes (por ejemplo, al elegir un color en Apariencia), el botón Atrás y la X ya funcionan.",
+      "PC: el gorro navideño del logo quedó bien puesto."
+    ],
+    "quitado": []
+  },
   "1.13.0": {
     "fecha": "2026-12-12",
     "nuevo": [
