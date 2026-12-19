@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: MusicaFV",
+  "extensions": {
+    "colorMeta": {
+      "laca": { "role": "neutral", "displayName": "Laca", "canonical": "#0b0b12", "tonalRamp": ["#050509", "#0b0b12", "#12121c", "#1a1a27", "#2b2c38", "#4a4c5a", "#8a8f9c", "#eceef3"] },
+      "laca-2": { "role": "neutral", "displayName": "Laca Media", "canonical": "#12121c", "tonalRamp": ["#08080d", "#0b0b12", "#12121c", "#1a1a27", "#242533", "#3a3c48", "#6f7380", "#c9ccd6"] },
+      "laca-3": { "role": "neutral", "displayName": "Laca Alta", "canonical": "#1a1a27", "tonalRamp": ["#0b0b12", "#12121c", "#1a1a27", "#232434", "#2b2c38", "#3a3c48", "#6f7380", "#b4b8c4"] },
+      "surco": { "role": "neutral", "displayName": "Surco", "canonical": "rgba(201, 204, 214, 0.14)", "tonalRamp": ["rgba(201,204,214,0.06)", "rgba(201,204,214,0.1)", "rgba(201,204,214,0.14)", "rgba(201,204,214,0.22)", "rgba(201,204,214,0.3)", "rgba(201,204,214,0.35)", "rgba(201,204,214,0.5)", "rgba(201,204,214,0.7)"] },
+      "plata": { "role": "neutral", "displayName": "Plata", "canonical": "#c9ccd6", "tonalRamp": ["#2b2c38", "#5d616d", "#8a8f9c", "#b9bdc8", "#c3c7d1", "#c9ccd6", "#eceef3", "#f8f9fb"] },
+      "plata-clara": { "role": "neutral", "displayName": "Plata Clara", "canonical": "#eceef3", "tonalRamp": ["#5d616d", "#8a8f9c", "#b9bdc8", "#c9ccd6", "#dfe1e8", "#eceef3", "#f6f7fa", "#ffffff"] },
+      "plata-oscura": { "role": "neutral", "displayName": "Plata Oscura", "canonical": "#8a8f9c", "tonalRamp": ["#2a2a36", "#3a3c48", "#5d616d", "#6f7380", "#8a8f9c", "#a3a7b3", "#c3c7d1", "#eceef3"] },
+      "texto": { "role": "neutral", "displayName": "Texto", "canonical": "#eceef3", "tonalRamp": ["#3b3e4a", "#6f7380", "#8d919d", "#b4b8c4", "#d3d6de", "#eceef3", "#f6f7fa", "#ffffff"] },
+      "texto-2": { "role": "neutral", "displayName": "Texto Secundario", "canonical": "#b4b8c4", "tonalRamp": ["#3b3e4a", "#5d616d", "#8d919d", "#a3a7b3", "#b4b8c4", "#c9ccd6", "#dfe1e8", "#eceef3"] },
+      "texto-3": { "role": "neutral", "displayName": "Texto Tenue", "canonical": "#8d919d", "tonalRamp": ["#2b2c38", "#3b3e4a", "#5d616d", "#6f7380", "#8d919d", "#a3a7b3", "#c3c7d1", "#eceef3"] },
+      "morado": { "role": "secondary", "displayName": "Morado Logo", "canonical": "#8b5cf6", "tonalRamp": ["#1e1240", "#2f1a66", "#4c2a9e", "#6d3fe0", "#8b5cf6", "#a684f8", "#c6b0fb", "#ebe3fe"] },
+      "celeste": { "role": "primary", "displayName": "Celeste Señal", "canonical": "#22d3ee", "tonalRamp": ["#06303a", "#0a4f5f", "#0e7490", "#0ea5c4", "#22d3ee", "#5fe0f3", "#a2edf8", "#e0fafd"] },
+      "rosa": { "role": "tertiary", "displayName": "Rosa Logo", "canonical": "#ec4899", "tonalRamp": ["#3d0b24", "#66123c", "#9d1a5c", "#d1307f", "#ec4899", "#f27ab5", "#f8b3d5", "#fde6f1"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only; second clause drops to weight 300 in Plata on its own line." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles." },
+      "title": { "displayName": "Title", "purpose": "Track names and the release card title." },
+      "title-sm": { "displayName": "Title Small", "purpose": "Install step titles and minor headings." },
+      "body": { "displayName": "Body", "purpose": "Running text, 36ch to 75ch measures." },
+      "label": { "displayName": "Label", "purpose": "Tabs, silver buttons, Muy pronto badges, FAQ questions." },
+      "button-label": { "displayName": "Button Label", "purpose": "Primary button main line, with a Manrope 600 0.85rem tabular version line beneath." }
+    },
+    "gradients": [
+      { "name": "arcoiris", "value": "conic-gradient(from var(--ang), #eceef3 0deg, #8b5cf6 28deg, #22d3ee 52deg, #ec4899 76deg, #eceef3 104deg, #8a8f9c 180deg, #eceef3 180deg, #8b5cf6 208deg, #22d3ee 232deg, #ec4899 256deg, #eceef3 284deg, #8a8f9c 360deg)", "purpose": "The single diffraction shine: disc, primary button rim, detected track ring. --ang is a registered <angle> (initial 200deg) driven by the pointer." },
+      { "name": "silver-face", "value": "linear-gradient(180deg, #f8f9fb, #c9ccd6)", "purpose": "Face of the primary button." },
+      { "name": "silver-face-secondary", "value": "linear-gradient(180deg, #eceef3, #b9bdc8)", "purpose": "Face of silver buttons; hover to linear-gradient(180deg, #fff, #c9ccd6)." },
+      { "name": "grooves", "value": "repeating-radial-gradient(circle, transparent 0 2px, rgba(201, 204, 214, 0.35) 2px 3px)", "purpose": "Literal grooves on track rings; 3px/4px at 12% on step numerals; 1px/3px white 9% overlay on the disc." }
+    ],
+    "shadows": [
+      { "name": "disc", "value": "0 40px 90px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(236, 238, 243, 0.18) inset", "purpose": "The record only." },
+      { "name": "button-luz", "value": "0 16px 30px -14px rgba(0, 0, 0, 0.9), 0 2px 0 rgba(255, 255, 255, 0.6) inset", "purpose": "Primary button at rest." },
+      { "name": "button-luz-hover", "value": "0 22px 36px -14px rgba(0, 0, 0, 0.95), 0 2px 0 rgba(255, 255, 255, 0.6) inset", "purpose": "Primary button lifted." },
+      { "name": "button-plata", "value": "0 10px 22px -12px rgba(0, 0, 0, 0.9)", "purpose": "Silver buttons." },
+      { "name": "screenshot", "value": "0 30px 70px -25px rgba(0, 0, 0, 0.9)", "purpose": "Desktop screenshot." },
+      { "name": "phone", "value": "0 24px 50px -10px rgba(0, 0, 0, 0.85)", "purpose": "Overlapping phone screenshot." }
+    ],
+    "motion": [
+      { "name": "sale", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default ease for lifts, tab changes, chevrons and the record-in." },
+      { "name": "disc-rotation", "value": "38s linear infinite", "purpose": "The disc label's circular text; the only continuous animation." },
+      { "name": "record-in", "value": "clip-path inset(0 100% 0 0) to inset(0) 0.9s, 90ms stagger per row", "purpose": "Download list reveals once on first view." },
+      { "name": "shine-follow", "value": "per-frame lerp 0.06 toward pointer angle; idle drift +0.12deg/frame after 2.5s", "purpose": "Diffraction shine tracks the pointer." },
+      { "name": "button-lift", "value": "transform/box-shadow 0.35s sale; active scale(0.98)", "purpose": "Button hover and press." }
+    ],
+    "breakpoints": [
+      { "name": "celular", "value": "860px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (luz)",
+      "kind": "button",
+      "refersTo": "button-luz",
+      "description": "The one hero download button: silver face, arcoiris rim, two-line label.",
+      "html": "<a class=\"ds-btn-luz\" href=\"#\"><svg class=\"ds-ico\" viewBox=\"0 0 24 24\"><path d=\"M6.5 10.5h11v7a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z\"/><path d=\"M6.5 9.2a5.5 5.5 0 0 1 11 0z\"/><path d=\"M8.2 4.2l1.3 2M15.8 4.2l-1.3 2\"/><path d=\"M4 11v4.5M20 11v4.5M9.5 19v2.2M14.5 19v2.2\"/></svg><span class=\"ds-btn-luz__t\"><b>Descargar para Android</b><small>Versión 1.13.2 · 49 MB</small></span><svg class=\"ds-ico ds-ico--fin\" viewBox=\"0 0 24 24\"><path d=\"M12 3.5v11M7 10l5 5 5-5M4.5 19.5h15\"/></svg></a>",
+      "css": ".ds-btn-luz { display: inline-flex; align-items: center; gap: 0.75rem; text-decoration: none; border-radius: 999px; padding: 0.95rem 1.5rem 0.95rem 1.25rem; color: #0b0b12; border: 3px solid transparent; background: linear-gradient(180deg, #f8f9fb, #c9ccd6) padding-box, conic-gradient(from 200deg, #eceef3 0deg, #8b5cf6 28deg, #22d3ee 52deg, #ec4899 76deg, #eceef3 104deg, #8a8f9c 180deg, #eceef3 180deg, #8b5cf6 208deg, #22d3ee 232deg, #ec4899 256deg, #eceef3 284deg, #8a8f9c 360deg) border-box; box-shadow: 0 16px 30px -14px rgba(0,0,0,0.9), 0 2px 0 rgba(255,255,255,0.6) inset; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s cubic-bezier(0.16,1,0.3,1); } .ds-btn-luz:hover { transform: translateY(-2px); box-shadow: 0 22px 36px -14px rgba(0,0,0,0.95), 0 2px 0 rgba(255,255,255,0.6) inset; } .ds-btn-luz:active { transform: scale(0.98); } .ds-btn-luz:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; } .ds-btn-luz__t { display: grid; line-height: 1.2; } .ds-btn-luz__t b { font: 700 1.08rem/1.2 Unbounded, Manrope, sans-serif; letter-spacing: -0.01em; } .ds-btn-luz__t small { font: 600 0.85rem/1.2 Manrope, system-ui, sans-serif; color: #3b3e4a; font-variant-numeric: tabular-nums; } .ds-ico { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; } .ds-ico--fin { width: 1.3rem; height: 1.3rem; margin-left: 0.25rem; }"
+    },
+    {
+      "name": "Silver Button (plata)",
+      "kind": "button",
+      "refersTo": "button-plata",
+      "description": "Per-track download action.",
+      "html": "<a class=\"ds-btn-plata\" href=\"#\"><svg class=\"ds-ico-s\" viewBox=\"0 0 24 24\"><path d=\"M12 3.5v11M7 10l5 5 5-5M4.5 19.5h15\"/></svg>Descargar APK</a>",
+      "css": ".ds-btn-plata { display: inline-flex; align-items: center; gap: 0.75rem; text-decoration: none; font: 700 0.98rem/1.6 Manrope, system-ui, sans-serif; white-space: nowrap; border-radius: 999px; padding: 0.75rem 1.25rem; color: #0b0b12; background: linear-gradient(180deg, #eceef3, #b9bdc8); border: 1px solid rgba(255,255,255,0.5); box-shadow: 0 10px 22px -12px rgba(0,0,0,0.9); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); } .ds-btn-plata:hover { transform: translateY(-1px); background: linear-gradient(180deg, #fff, #c9ccd6); } .ds-btn-plata:active { transform: scale(0.98); } .ds-btn-plata:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; } .ds-ico-s { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "System Selector",
+      "kind": "nav",
+      "refersTo": "selector-tab-selected",
+      "description": "Pill tab track for choosing install instructions.",
+      "html": "<div class=\"ds-sel\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Android</button><button role=\"tab\" aria-selected=\"false\">Windows</button></div>",
+      "css": ".ds-sel { display: inline-flex; gap: 0.25rem; padding: 0.3rem; border-radius: 999px; background: #0b0b12; border: 1px solid rgba(201,204,214,0.14); } .ds-sel button { font: 700 0.98rem/1 Manrope, system-ui, sans-serif; color: #b4b8c4; background: none; border: 0; cursor: pointer; padding: 0.75rem 1.25rem; border-radius: 999px; transition: color 0.2s, background-color 0.3s cubic-bezier(0.16,1,0.3,1); } .ds-sel button[aria-selected=\"true\"] { color: #0b0b12; background: #eceef3; } .ds-sel button:not([aria-selected=\"true\"]):hover { color: #eceef3; } .ds-sel button:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "Wordmark plus quiet section links over the hero.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav__marca\" href=\"#\"><span class=\"ds-nav__sym\"></span>MusicaFV</a><nav><a href=\"#\">Descargas</a><a href=\"#\">Cómo instalar</a><a href=\"#\">Novedades</a></nav></header>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 2rem; background: #0b0b12; color: #eceef3; } .ds-nav__marca { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: inherit; font: 700 1.05rem/1 Unbounded, Manrope, sans-serif; letter-spacing: -0.01em; } .ds-nav__sym { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(#8b5cf6, #22d3ee, #ec4899, #8b5cf6); } .ds-nav nav { display: flex; gap: 2rem; font: 600 0.95rem/1.6 Manrope, system-ui, sans-serif; } .ds-nav nav a { text-decoration: none; color: #b4b8c4; padding: 0.4rem 0; transition: color 0.2s; } .ds-nav nav a:hover { color: #eceef3; } .ds-nav a:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; border-radius: 6px; }"
+    },
+    {
+      "name": "Download Track",
+      "kind": "custom",
+      "refersTo": "chip-tu-aparato",
+      "description": "Signature groove-ruled row; the detected device carries the shine ring, purple wash and Tu aparato chip.",
+      "html": "<ol class=\"ds-pistas\"><li class=\"ds-pista ds-pista--tuya\"><span class=\"ds-aro\"></span><div><h3>Android</h3><p>Celulares y tablets. Versión 1.13.2 · 49 MB</p></div><a class=\"ds-pbtn\" href=\"#\">Descargar APK</a></li><li class=\"ds-pista ds-pista--pronto\"><span class=\"ds-aro\"></span><div><h3>Mac</h3><p>Para computadoras Apple.</p></div><span class=\"ds-pronto\">Muy pronto</span></li></ol>",
+      "css": ".ds-pistas { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(201,204,214,0.14); background: #0b0b12; color: #eceef3; font: 400 1.0625rem/1.6 Manrope, system-ui, sans-serif; } .ds-pista { display: grid; grid-template-columns: 2.25rem minmax(0,1fr) auto; align-items: center; gap: 1rem 1.25rem; padding: 1.6rem 0.25rem; border-bottom: 1px solid rgba(201,204,214,0.14); } .ds-pista h3 { margin: 0 0 0.3rem; font: 600 1.35rem/1.1 Unbounded, Manrope, sans-serif; letter-spacing: -0.01em; } .ds-pista p { margin: 0; color: #b4b8c4; font-variant-numeric: tabular-nums; } .ds-aro { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: repeating-radial-gradient(circle, transparent 0 2px, rgba(201,204,214,0.35) 2px 3px), radial-gradient(circle, #0b0b12 0 24%, #8a8f9c 25%); } .ds-pista--tuya { background: linear-gradient(90deg, rgba(139,92,246,0.1), transparent 70%); } .ds-pista--tuya .ds-aro { background: repeating-radial-gradient(circle, transparent 0 2px, rgba(255,255,255,0.4) 2px 3px), conic-gradient(from 200deg, #eceef3, #8b5cf6 28deg, #22d3ee 52deg, #ec4899 76deg, #eceef3 104deg, #8a8f9c 180deg, #eceef3 180deg, #8b5cf6 208deg, #22d3ee 232deg, #ec4899 256deg, #eceef3 284deg, #8a8f9c 360deg); } .ds-pista--tuya h3::after { content: \"Tu aparato\"; margin-left: 0.75rem; vertical-align: 0.2em; font: 700 0.72rem/1 Manrope, system-ui, sans-serif; letter-spacing: 0.02em; padding: 0.3rem 0.6rem; border-radius: 999px; color: #0b0b12; background: #22d3ee; } .ds-pista--pronto .ds-aro { background: radial-gradient(circle, #0b0b12 0 24%, #2b2c38 25%); } .ds-pista--pronto h3 { color: #b4b8c4; } .ds-pista--pronto p { color: #8d919d; } .ds-pbtn { display: inline-flex; padding: 0.75rem 1.25rem; border-radius: 999px; font: 700 0.98rem/1.6 Manrope, system-ui, sans-serif; text-decoration: none; color: #0b0b12; background: linear-gradient(180deg, #eceef3, #b9bdc8); box-shadow: 0 10px 22px -12px rgba(0,0,0,0.9); transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); } .ds-pbtn:hover { transform: translateY(-1px); } .ds-pbtn:focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; } .ds-pronto { font: 700 0.92rem/1.6 Manrope, system-ui, sans-serif; color: #b4b8c4; padding: 0.7rem 1.2rem; border-radius: 999px; border: 1px dashed rgba(201,204,214,0.3); white-space: nowrap; }"
+    },
+    {
+      "name": "Release Card",
+      "kind": "card",
+      "refersTo": "card-ultima",
+      "description": "The only card: latest release notes on a Laca Media band.",
+      "html": "<div class=\"ds-banda\"><article class=\"ds-ultima\"><header><h3>Versión 1.13.2</h3><p>12 de diciembre de 2026</p></header><p class=\"ds-ultima__n\">Arreglado: el video ya no se traba al final.</p></article></div>",
+      "css": ".ds-banda { background: #12121c; padding: 2rem; } .ds-ultima { padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: 20px; border: 1px solid rgba(201,204,214,0.22); background: #0b0b12; color: #eceef3; font: 400 1.0625rem/1.6 Manrope, system-ui, sans-serif; } .ds-ultima header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1.25rem; } .ds-ultima h3 { margin: 0; font: 600 1.5rem/1.1 Unbounded, Manrope, sans-serif; } .ds-ultima header p, .ds-ultima__n { margin: 0; color: #b4b8c4; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Install Step",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Numbered step headed by a grooved disc numeral.",
+      "html": "<ol class=\"ds-pasos\"><li><h3>Descarga el archivo</h3><p>Toca <b>Descargar APK</b>.</p></li><li><h3>Ábrelo</h3><p>Búscalo en <b>Archivos → Descargas</b>.</p></li></ol>",
+      "css": ".ds-pasos { list-style: none; margin: 0; padding: 1rem; counter-reset: paso; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2.5rem; background: #12121c; color: #eceef3; font: 400 1.0625rem/1.6 Manrope, system-ui, sans-serif; } .ds-pasos li { counter-increment: paso; position: relative; padding-top: 4.25rem; } .ds-pasos li::before { content: counter(paso); position: absolute; top: 0; left: 0; width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; font: 700 1.1rem/1 Unbounded, Manrope, sans-serif; color: #eceef3; background: repeating-radial-gradient(circle, transparent 0 3px, rgba(201,204,214,0.12) 3px 4px), #1a1a27; border: 1px solid rgba(201,204,214,0.3); } .ds-pasos h3 { margin: 0 0 0.6rem; font: 600 1.125rem/1.1 Unbounded, Manrope, sans-serif; } .ds-pasos p { margin: 0; color: #b4b8c4; } .ds-pasos b { color: #eceef3; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El Disco de Luz",
+    "overview": "The download page is one silver record seen from its data side. The floor is near-black lacquer; the only object is a mirror-silver disc with fine concentric grooves, its diffraction shine in the three logo hues (purple, cyan, pink) turning toward the pointer, or drifting slowly on its own. Everything below the fold reads as the same record pressed flat: each operating system is a groove-separated track, steps are numbered on grooved discs, and the latest release sits on the one lacquer card.\n\nDensity is calm and generous: one idea per section, wide hairline-ruled lists instead of boxes, and silver for everything that is not the single shine. The shine is rationed so the detected device feels chosen: the rainbow rim belongs to the primary button and the visitor's own track, while every other track stays silver and tracks that are not yet available are left plain and unpressed.\n\nScope: this system covers the public download page (`docs/`). The app's own UI (`static/index.html`) is a separate surface and does not inherit it.",
+    "keyCharacteristics": [
+      "Near-black lacquer ground with three tonal steps; no light theme.",
+      "Mirror silver as the default material for buttons, icons and rules.",
+      "One conic \"arcoiris\" shine in the logo hues, driven by the `--ang` angle.",
+      "Separation by fine grooves (1px hairlines), not by cards.",
+      "Wide, rounded Unbounded for headings and button labels; Manrope for reading.",
+      "Pills for every control; circles for every ornament."
+    ],
+    "rules": [
+      { "name": "The One Shine Rule", "body": "The arcoiris conic gradient appears only on the disc, the primary button's 3px rim, and the detected track's ring. Everything else is silver. A second shine anywhere else breaks the \"chosen for you\" signal.", "section": "colors" },
+      { "name": "The Logo Hues Only Rule", "body": "No chromatic color exists outside purple, cyan and pink from the logo. Cyan does the functional work; purple tints; pink lives only inside the shine.", "section": "colors" },
+      { "name": "The Wide Voice Rule", "body": "Unbounded is for headings, the wordmark, the primary button label, step numerals and the disc's circular text. Never for paragraphs or secondary controls.", "section": "typography" },
+      { "name": "The Honest Numbers Rule", "body": "Versions, sizes and dates always set in tabular numerals.", "section": "typography" },
+      { "name": "The Pressed Vinyl Rule", "body": "Only physical objects cast shadows. Surfaces stay flat and are separated by tone and grooves.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep the arcoiris shine to the disc, the primary button rim and the detected track (The One Shine Rule).",
+      "**Do** separate content with 1px Surco grooves; alternate Laca and Laca Media bands with a groove at each edge.",
+      "**Do** make every control a 999px pill and every ornament a circle.",
+      "**Do** use Celeste for focus (2px outline, 3px offset) and for \"this is yours\" signals.",
+      "**Do** set versions, sizes and dates in tabular numerals.",
+      "**Do** give motion the `cubic-bezier(0.16, 1, 0.3, 1)` ease, and drop the rotation, record-in reveal and pointer shine under `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** introduce a chromatic color outside the logo's purple, cyan and pink.",
+      "**Don't** put shadows on flat surfaces (sections, lists, cards); shadows belong to physical objects.",
+      "**Don't** set paragraphs or secondary controls in Unbounded.",
+      "**Don't** give an unavailable platform a grooved ring or a button; it stays a plain \"Muy pronto\" track.",
+      "**Don't** add motion beyond the disc's single rotation, the pointer shine and the one-time record-in."
+    ]
+  }
+}

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar MusicaFV · Música y videos sin anuncios</title>
+<meta name="description" content="Descarga MusicaFV gratis para Android y Windows: música y videos de YouTube sin anuncios, con letra sincronizada, ecualizador y descargas.">
+<meta name="theme-color" content="#0b0b12">
+<meta property="og:title" content="MusicaFV · Música y videos sin anuncios">
+<meta property="og:description" content="Gratis para Android y Windows. Letra sincronizada, ecualizador y descargas.">
+<meta property="og:image" content="marca/icono-app.png">
+<link rel="icon" href="marca/icono-app.png">
+<link rel="preload" href="fuentes/unbounded-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script src="descargas.js" defer></script>
+<script src="sonido.js" defer></script>
+<script src="mascota.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-android" viewBox="0 0 24 24"><path d="M6.5 10.5h11v7a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M6.5 9.2a5.5 5.5 0 0 1 11 0z"/><path d="M8.2 4.2l1.3 2M15.8 4.2l-1.3 2"/><path d="M4 11v4.5M20 11v4.5M9.5 19v2.2M14.5 19v2.2"/><circle cx="9.8" cy="7.4" r=".4"/><circle cx="14.2" cy="7.4" r=".4"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3.5 5.6 10.5 4.6v6.8h-7zM13 4.2l7.5-1.1v8.3H13zM3.5 13.6h7v6.8l-7-1zM13 13.6h7.5v8.3L13 20.8z"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path d="M16.2 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8A4.5 4.5 0 0 0 4.5 9.6c-1.6 2.8-.4 6.9 1.2 9.1.8 1.1 1.7 2.3 2.8 2.3s1.6-.8 3-.8 1.8.8 3 .7 2-1.1 2.7-2.2a9 9 0 0 0 1.2-2.5 3.8 3.8 0 0 1-2.2-3.6z"/><path d="M14 5.4A3.6 3.6 0 0 0 14.8 2.6a3.7 3.7 0 0 0-2.4 1.3 3.4 3.4 0 0 0-.9 2.6 3 3 0 0 0 2.5-1.1z"/></symbol>
+    <symbol id="i-linux" viewBox="0 0 24 24"><path d="M12 2.8c-2.2 0-3.4 1.8-3.4 4.2 0 1.4-.6 2.4-1.6 3.8S5 13.9 5.4 16.2"/><path d="M12 2.8c2.2 0 3.4 1.8 3.4 4.2 0 1.4.6 2.4 1.6 3.8s2 3.1 1.6 5.4"/><path d="M9.6 9.4c.7.8 1.5 1.1 2.4 1.1s1.7-.3 2.4-1.1"/><path d="M4.4 18.6c.9-1.4 2.4-2 3.4-1.3.8.6.9 1.8.5 3.2-1.5.6-3 .1-3.9-1.9zM19.6 18.6c-.9-1.4-2.4-2-3.4-1.3-.8.6-.9 1.8-.5 3.2 1.5.6 3 .1 3.9-1.9z"/><path d="M8.4 20.4c1.2.5 2.3.7 3.6.7s2.4-.2 3.6-.7"/><circle cx="10.6" cy="6.6" r=".4"/><circle cx="13.4" cy="6.6" r=".4"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6"/></symbol>
+    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 3.5v11M7 10l5 5 5-5M4.5 19.5h15"/></symbol>
+    <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  </defs>
+</svg>
+
+<a class="saltar" href="#pistas">Saltar a las descargas</a>
+<canvas class="chispas" id="chispas" aria-hidden="true"></canvas>
+
+<header class="arriba">
+  <a class="marca" href="#" aria-label="MusicaFV, inicio">
+    <img src="marca/simbolo.png" alt="" width="34" height="34">
+    <span>MusicaFV</span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#pistas">Descargas</a>
+    <a href="#instalar">Cómo instalar</a>
+    <a href="#novedades">Novedades</a>
+    <a href="#preguntas">Preguntas</a>
+  </nav>
+</header>
+
+<main>
+  <section class="portada" aria-labelledby="titulo">
+    <div class="escena">
+      <div class="disco" id="disco">
+        <div class="disco__plata" aria-hidden="true"></div>
+        <div class="disco__arcoiris" aria-hidden="true"></div>
+        <div class="disco__surcos" aria-hidden="true"></div>
+        <div class="disco__pistas" id="anillos" aria-hidden="true">
+          <i data-anillo="android"></i><i data-anillo="windows"></i><i data-anillo="mac"></i><i data-anillo="linux"></i><i data-anillo="iphone"></i>
+        </div>
+        <div class="disco__centro" aria-hidden="true">
+          <svg class="disco__texto" viewBox="0 0 200 200">
+            <path id="circulo" d="M100 100m-78 0a78 78 0 1 1 156 0a78 78 0 1 1-156 0" fill="none"/>
+            <text><textPath href="#circulo" textLength="486" lengthAdjust="spacing">MUSICAFV · MÚSICA Y VIDEO SIN ANUNCIOS · ANDROID · WINDOWS ·</textPath></text>
+          </svg>
+          <img src="marca/simbolo.png" alt="" width="256" height="256">
+        </div>
+        <button class="disco__play" id="play" type="button" aria-pressed="false">
+          <span class="disco__boton" aria-hidden="true">
+            <svg class="icono icono--play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            <svg class="icono icono--pausa" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></svg>
+          </span>
+          <span class="disco__etiqueta" id="playTexto">Escuchar</span>
+        </button>
+        <span class="disco__onda" aria-hidden="true"></span>
+      </div>
+
+      <button class="mascota" id="mascota" type="button" aria-label="Mascota de MusicaFV. Tócala para una sorpresa">
+        <svg class="mascota__svg" viewBox="0 0 1024 1024" aria-hidden="true">
+          <defs>
+            <mask id="m-ojos" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+              <image href="mascota/ojos-mascara.png" width="1024" height="1024"/>
+            </mask>
+            <linearGradient id="g-fundido" gradientUnits="userSpaceOnUse" x1="0" y1="780" x2="0" y2="1010"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <mask id="m-fundido" maskUnits="userSpaceOnUse" x="-1024" y="-1024" width="3072" height="3072">
+              <rect x="-1024" y="-1024" width="3072" height="3072" fill="url(#g-fundido)"/>
+            </mask>
+            <linearGradient id="g-rojo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#9f1239"/></linearGradient>
+            <linearGradient id="g-blanco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5d8e2"/></linearGradient>
+          </defs>
+          <g class="mascota__rayos" id="rayos"></g>
+          <g class="mascota__cuerpo" mask="url(#m-fundido)">
+            <g class="capa capa--normal">
+              <image href="mascota/normal.webp" width="1024" height="1024"/>
+              <g mask="url(#m-ojos)">
+                <g id="iris">
+                  <image href="mascota/iris-izq.png" x="423" y="358" width="41" height="49"/>
+                  <image href="mascota/iris-der.png" x="558" y="357" width="43" height="49"/>
+                </g>
+              </g>
+            </g>
+            <image class="capa capa--cerrados" href="mascota/cerrados.webp" width="1024" height="1024"/>
+            <image class="capa capa--epica" href="mascota/epica.webp" width="1024" height="1024"/>
+            <g class="mascota__adorno" id="adorno"></g>
+          </g>
+        </svg>
+        <span class="mascota__globo" id="globo" aria-hidden="true">¡Tócame!</span>
+      </button>
+    </div>
+
+    <div class="portada__texto">
+      <h1 id="titulo">Música y videos de YouTube, <span>sin anuncios.</span></h1>
+      <p class="portada__sub">MusicaFV es gratis para Android y Windows. Ve el video completo o escucha solo la canción, con letra que avanza sola, ecualizador y descargas en MP3 y MP4.</p>
+
+      <div class="principal" id="principal">
+        <a class="boton boton--luz" id="botonPrincipal" href="https://github.com/LCk1ng/mi-musica/releases/download/v1.13.2-beta/MusicaFV-Android.apk">
+          <svg class="icono"><use href="#i-android"/></svg>
+          <span class="boton__texto"><b id="botonPrincipalTexto">Descargar para Android</b><small id="botonPrincipalDato">Versión 1.13.2 · 49 MB</small></span>
+          <svg class="icono icono--fin"><use href="#i-bajar"/></svg>
+        </a>
+        <a class="otros" href="#pistas">Otros sistemas <svg class="icono"><use href="#i-flecha"/></svg></a>
+      </div>
+      <p class="aviso-portada" id="avisoPortada" hidden></p>
+    </div>
+  </section>
+
+  <section class="pistas" id="pistas" aria-labelledby="pistas-h">
+    <div class="ancho">
+      <h2 id="pistas-h">Elige tu aparato</h2>
+      <p class="intro">Los archivos vienen directo de GitHub, la página donde vive la app. No hace falta tener cuenta.</p>
+
+      <ol class="lista-pistas" id="listaPistas">
+        <li class="pista" data-pista="android">
+          <span class="pista__aro" aria-hidden="true"></span>
+          <svg class="pista__icono" aria-hidden="true"><use href="#i-android"/></svg>
+          <div class="pista__info">
+            <h3>Android</h3>
+            <p>Celulares y tablets. <span class="dato" data-dato="android">Versión 1.13.2 · 49 MB</span></p>
+            <a class="pista__extra" data-enlace="android32" href="https://github.com/LCk1ng/mi-musica/releases/download/v1.13.2-beta/MusicaFV-Android-32bits.apk">¿Celular muy antiguo y no se instala? Baja la versión de 32 bits <span class="dato" data-dato="android32">(39 MB)</span></a>
+          </div>
+          <a class="boton boton--plata" data-enlace="android" href="https://github.com/LCk1ng/mi-musica/releases/download/v1.13.2-beta/MusicaFV-Android.apk"><svg class="icono"><use href="#i-bajar"/></svg>Descargar APK</a>
+        </li>
+        <li class="pista" data-pista="windows">
+          <span class="pista__aro" aria-hidden="true"></span>
+          <svg class="pista__icono" aria-hidden="true"><use href="#i-windows"/></svg>
+          <div class="pista__info">
+            <h3>Windows</h3>
+            <p>Windows 10 y 11. <span class="dato" data-dato="windows">Instalador de 12 MB</span>. Se actualiza solo a la última versión.</p>
+          </div>
+          <a class="boton boton--plata" data-enlace="windows" href="https://github.com/LCk1ng/mi-musica/releases/latest/download/MusicaFV-Windows-Instalador.exe"><svg class="icono"><use href="#i-bajar"/></svg>Descargar instalador</a>
+        </li>
+        <li class="pista pista--pronto" data-pista="mac">
+          <span class="pista__aro" aria-hidden="true"></span>
+          <svg class="pista__icono" aria-hidden="true"><use href="#i-apple"/></svg>
+          <div class="pista__info"><h3>Mac</h3><p>Para computadoras Apple.</p></div>
+          <span class="pronto">Muy pronto</span>
+        </li>
+        <li class="pista pista--pronto" data-pista="linux">
+          <span class="pista__aro" aria-hidden="true"></span>
+          <svg class="pista__icono" aria-hidden="true"><use href="#i-linux"/></svg>
+          <div class="pista__info"><h3>Linux</h3><p>Para computadoras con Linux.</p></div>
+          <span class="pronto">Muy pronto</span>
+        </li>
+        <li class="pista pista--pronto" data-pista="iphone">
+          <span class="pista__aro" aria-hidden="true"></span>
+          <svg class="pista__icono" aria-hidden="true"><use href="#i-apple"/></svg>
+          <div class="pista__info"><h3>iPhone y iPad</h3><p>Para celulares y tablets de Apple.</p></div>
+          <span class="pronto">Muy pronto</span>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="instalar" id="instalar" aria-labelledby="instalar-h">
+    <div class="ancho">
+      <h2 id="instalar-h">Cómo instalar</h2>
+      <div class="selector" role="tablist" aria-label="Elige tu sistema">
+        <button role="tab" id="tab-android" aria-controls="pasos-android" aria-selected="true">
+          <svg class="icono"><use href="#i-android"/></svg>Android</button>
+        <button role="tab" id="tab-windows" aria-controls="pasos-windows" aria-selected="false" tabindex="-1">
+          <svg class="icono"><use href="#i-windows"/></svg>Windows</button>
+      </div>
+
+      <div class="pasos" id="pasos-android" role="tabpanel" aria-labelledby="tab-android">
+        <ol>
+          <li><h3>Descarga el archivo</h3><p>Toca <b>Descargar APK</b>. Si el navegador pregunta si quieres conservar el archivo, toca <b>Descargar de todas formas</b>.</p></li>
+          <li><h3>Ábrelo</h3><p>Toca la notificación de descarga, o búscalo en <b>Archivos → Descargas</b>: se llama <code>MusicaFV-Android.apk</code>.</p></li>
+          <li><h3>Permite e instala</h3><p>Si aparece <b>«Instalar apps desconocidas»</b>, actívalo para tu navegador y vuelve. Toca <b>Instalar</b> y listo.</p></li>
+        </ol>
+        <p class="nota">Android muestra ese aviso con toda app que no viene de la Play Store. MusicaFV no pide cámara, contactos ni ubicación.</p>
+      </div>
+
+      <div class="pasos" id="pasos-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
+        <ol>
+          <li><h3>Descarga el instalador</h3><p>Toca <b>Descargar instalador</b>. Se guarda en tu carpeta <b>Descargas</b>.</p></li>
+          <li><h3>Ábrelo</h3><p>Si sale <b>«Windows protegió su PC»</b>, toca <b>Más información</b> y luego <b>Ejecutar de todas formas</b>.</p></li>
+          <li><h3>Sigue los pasos</h3><p>No pide contraseña de administrador. La primera vez tarda cerca de un minuto en prepararse; después abre al instante.</p></li>
+        </ol>
+        <p class="nota">Windows avisa así con los programas nuevos que aún no son conocidos. Cuando haya una versión nueva, MusicaFV te lo dirá y se actualiza solo.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="muestra" aria-labelledby="muestra-h">
+    <div class="ancho muestra__grid">
+      <div class="muestra__texto">
+        <h2 id="muestra-h">Así se ve por dentro</h2>
+        <dl class="funciones">
+          <div><dt>Video o solo audio</dt><dd>El video completo, o solo la canción sin intros ni escenas habladas.</dd></div>
+          <div><dt>Letra que avanza sola</dt><dd>Sincronizada con la música, línea por línea, como en un karaoke.</dd></div>
+          <div><dt>Ecualizador de 10 bandas</dt><dd>Estilos listos: más bajos, reggaetón, rock, voces y más.</dd></div>
+          <div><dt>Descargas</dt><dd>Guarda canciones en MP3 y videos en MP4 para escucharlos sin internet.</dd></div>
+          <div><dt>Hasta 8K</dt><dd>Eliges la calidad del video, con pantalla completa y controles como en YouTube.</dd></div>
+          <div><dt>Temporizador para dormir</dt><dd>La música baja de a pocos y se apaga sola.</dd></div>
+        </dl>
+      </div>
+      <figure class="muestra__fotos">
+        <img class="foto-pc" src="capturas/pc-letra.jpg" alt="MusicaFV en Windows mostrando la letra sincronizada de una canción" width="1600" height="900" loading="lazy">
+        <img class="foto-cel" src="capturas/cel-reproduciendo.jpg" alt="MusicaFV en un celular Android reproduciendo un video" width="585" height="1266" loading="lazy">
+        <figcaption>Capturas reales de la app en Windows y en Android.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="novedades" id="novedades" aria-labelledby="novedades-h">
+    <div class="ancho">
+      <h2 id="novedades-h">Novedades</h2>
+      <article class="ultima" id="ultima" aria-live="polite">
+        <header><h3 id="ultimaTitulo">Versión 1.13.2</h3><p id="ultimaFecha">12 de diciembre de 2026</p></header>
+        <div class="ultima__notas" id="ultimaNotas">
+          <p>Arreglado: el video ya no se traba al final; la flecha y el botón Atrás cierran el reproductor del celular sin salir de la app; al abrir la app ya no sale el reloj sin sonar.</p>
+        </div>
+      </article>
+      <h3 class="anteriores-h">Versiones anteriores</h3>
+      <ul class="anteriores" id="anteriores">
+        <li><a href="https://github.com/LCk1ng/mi-musica/releases">Ver todas las versiones en GitHub</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="preguntas" id="preguntas" aria-labelledby="preguntas-h">
+    <div class="ancho ancho--texto">
+      <h2 id="preguntas-h">Preguntas</h2>
+      <details><summary>¿Cuesta algo?</summary><p>No. MusicaFV es gratis, sin anuncios y sin suscripción.</p></details>
+      <details><summary>¿Por qué el celular dice que puede ser dañina?</summary><p>Android avisa así con toda app que se instala fuera de la Play Store. El código de MusicaFV es abierto y cualquiera puede revisarlo en GitHub.</p></details>
+      <details><summary>¿Cómo se actualiza?</summary><p>Sola. En la PC se actualiza al abrirla. En el celular aparece una barra para instalar la versión nueva, sin borrar tus canciones ni tus listas.</p></details>
+      <details><summary>¿Necesito cuenta de Google o de GitHub?</summary><p>No. Descargas, instalas y la usas. No pide iniciar sesión.</p></details>
+      <details><summary>¿Hay versión para iPhone o Mac?</summary><p>Todavía no. Están marcadas como «muy pronto» y aparecerán aquí cuando estén listas.</p></details>
+    </div>
+  </section>
+</main>
+
+<button class="control-sonido" id="controlSonido" type="button" aria-pressed="true" hidden>
+  <span class="ecualizador" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+  <span id="controlTexto">Silenciar</span>
+</button>
+
+<footer class="pie">
+  <div class="ancho pie__grid">
+    <a class="marca" href="#"><img src="marca/simbolo.png" alt="" width="34" height="34"><span>MusicaFV</span></a>
+    <p>Para uso personal y educativo. MusicaFV no está afiliado a YouTube ni a Google.</p>
+    <nav aria-label="Enlaces">
+      <a href="https://github.com/LCk1ng/mi-musica">Código en GitHub <svg class="icono"><use href="#i-externo"/></svg></a>
+      <a href="https://github.com/LCk1ng/mi-musica/blob/main/LICENSE">Licencia MIT</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

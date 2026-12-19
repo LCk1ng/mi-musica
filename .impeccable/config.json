@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-12-09T01:37:39.455Z",
+        "reason": "Colores de marca tomados del logo que dio el usuario (morado #8b5cf6, celeste #22d3ee, rosa #ec4899), registrados en cerebro/proyectos/mi-musica.md el 2026-12-07"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-12-18T23:57:37.061Z",
+        "reason": "Claude decided: L59 is the one-line decorative SVG textPath ringing the disc hub, not multi-line body text"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/estilo.css"
+        ],
+        "createdAt": "2026-12-19T00:00:49.358Z",
+        "reason": "Claude decided: the repeating radial gradients are the disc's concentric grooves, the material named in the direction contract's OWN-WORLD"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/index.html"
+        ],
+        "createdAt": "2026-12-19T00:00:49.527Z",
+        "reason": "Claude decided: the flagged divs are the disc's stacked layers (silver, rainbow, grooves, hub), one object, not nested cards"
+      }
+    ]
+  }
+}
