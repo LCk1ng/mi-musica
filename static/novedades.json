@@ -1,4 +1,14 @@
 {
+  "1.13.3": {
+    "fecha": "2026-12-18",
+    "nuevo": [
+      "💜 Apoyar a MusicaFV: en Ajustes hay una opción nueva para invitarme un café en Ko-fi si te gusta la app. Es voluntario: la app sigue siendo gratis, sin anuncios y completa para todos. Se abre en tu navegador y la app no ve tus datos de pago.",
+      "🌐 Página de descargas nueva: lck1ng.github.io/mi-musica, para que tus amigos instalen la app con un toque."
+    ],
+    "cambiado": [],
+    "arreglado": [],
+    "quitado": []
+  },
   "1.13.2": {
     "fecha": "2026-12-12",
     "nuevo": [],

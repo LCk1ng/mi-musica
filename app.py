@@ -57,6 +57,12 @@ def vigilar_actualizaciones():
 
 
 class Api:
+    def abrir_apoyo(self):
+        # Abre la pagina de apoyo (Ko-fi) en el navegador; direccion fija, no acepta otras
+        import webbrowser
+
+        webbrowser.open("https://ko-fi.com/musicafv")
+
     def pantalla_completa(self):
         webview.windows[0].toggle_fullscreen()
 

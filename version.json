@@ -1,5 +1,5 @@
 {
-  "version": "1.13.2",
-  "android": "v1.13.2-beta",
-  "notas": "Arreglado: el video ya no se traba al final con el reloj y pantalla negra; la flecha ⌄ y Atrás cierran el reproductor del celular sin salir de la app; al abrir la app ya no sale el reloj sin sonar."
+  "version": "1.13.3",
+  "android": "v1.13.3-beta",
+  "notas": "Nuevo: en Ajustes puedes apoyar a MusicaFV con un café en Ko-fi (voluntario; la app sigue gratis y completa). Y hay página de descargas: lck1ng.github.io/mi-musica"
 }
