@@ -8,6 +8,11 @@
 Para PC y celular Android: letras sincronizadas, recomendaciones, ecualizador, descargas<br>y controles en la pantalla bloqueada.</p>
 
 <p align="center">
+  <a href="https://lck1ng.github.io/mi-musica/"><b>🌐 Página de descargas: lck1ng.github.io/mi-musica</b></a><br>
+  <sub>La forma fácil: elige tu aparato y descarga con un toque, con los pasos para instalar.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/LCk1ng/mi-musica/releases/latest"><b>⬇ Descargar para PC</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/LCk1ng/mi-musica/releases"><b>📱 Descargar para Android (beta)</b></a>
